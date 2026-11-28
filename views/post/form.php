@@ -29,7 +29,7 @@ foreach ($isEdit ? $edit['images'] : [] as $image) {
         <div class="alert alert-error mt-6" role="alert"><span>Please look at the red messages below. Your pictures have to be chosen again.</span></div>
     <?php endif; ?>
 
-    <form method="post" enctype="multipart/form-data" class="mt-8 space-y-7" id="post-form" data-post-form data-form-key="<?= e($isEdit ? 'edit-' . (int)$edit['PostID'] : 'create') ?>" data-leave-to="<?= e($isEdit ? url('post', ['id' => $edit['PostID']]) : url('home')) ?>" data-max-bytes="<?= ImageUploader::fileLimitBytes() ?>" data-max-steps="<?= PostController::MAX_STEP_PHOTOS ?>" novalidate>
+    <form method="post" enctype="multipart/form-data" class="mt-8 space-y-7" id="post-form" data-post-form data-form-key="<?= e($isEdit ? 'edit-' . (int)$edit['PostID'] : 'create') ?>" data-leave-to="<?= e($isEdit ? url_with_post_origin('post', ['id' => $edit['PostID']]) : url('home')) ?>" data-max-bytes="<?= ImageUploader::fileLimitBytes() ?>" data-max-steps="<?= PostController::MAX_STEP_PHOTOS ?>" novalidate>
         <?= csrf_field() ?>
 
         <?php // The finished artwork is the cover photo. ?>
@@ -138,7 +138,7 @@ foreach ($isEdit ? $edit['images'] : [] as $image) {
             <?php if (!$published): ?>
                 <button type="submit" name="action" value="draft" class="btn btn-ghost btn-lg rounded-full">Save as draft</button>
             <?php endif; ?>
-            <a href="<?= e($isEdit ? url('post', ['id' => $edit['PostID']]) : url('home')) ?>" class="btn btn-ghost btn-lg rounded-full sm:ml-auto">Cancel</a>
+            <a href="<?= e($isEdit ? url_with_post_origin('post', ['id' => $edit['PostID']]) : url('home')) ?>" class="btn btn-ghost btn-lg rounded-full sm:ml-auto">Cancel</a>
         </div>
         <?php if (!$published): ?>
             <p class="text-sm opacity-80">A draft is saved on <a class="link" href="<?= e(url('profile', ['show' => 'draft'])) ?>">your profile</a>. Only you can see it.</p>

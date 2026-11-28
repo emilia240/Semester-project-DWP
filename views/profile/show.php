@@ -147,22 +147,22 @@ $fullName = $member['FirstName'] . ' ' . $member['LastName'];
                         $isDraft    = ((int)$p['IsDraft'] === 1);
                         $label      = 'Published';
                         $labelClass = 'badge-success';
-                        $href       = url('post', ['id' => $p['PostID']]);
+                        $href       = url_with_post_origin('post', ['id' => $p['PostID']], $postOrigin);
                         if ($isDraft) {
                             $label      = 'Draft';
                             $labelClass = 'badge-warning';
-                            $href       = url('edit', ['id' => $p['PostID']]);
+                            $href       = url_with_post_origin('edit', ['id' => $p['PostID']], $postOrigin);
                         }
                         ?>
                         <div class="mb-2 break-inside-avoid">
-                            <?php partial('mini_card', ['p' => $p, 'label' => $label, 'labelClass' => $labelClass, 'href' => $href]); ?>
+                            <?php partial('mini_card', ['p' => $p, 'label' => $label, 'labelClass' => $labelClass, 'href' => $href, 'postOrigin' => $postOrigin]); ?>
                             <div class="-mt-3 mb-5 flex gap-2">
-                                <a href="<?= e(url('edit', ['id' => $p['PostID']])) ?>" class="btn btn-xs rounded-full"><?= icon('pencil', 12) ?> Edit</a>
-                                <a href="<?= e(url('confirm-delete-post', ['id' => $p['PostID']])) ?>" class="btn btn-ghost btn-xs rounded-full"><?= icon('trash', 12) ?> Delete</a>
+                                <a href="<?= e(url_with_post_origin('edit', ['id' => $p['PostID']], $postOrigin)) ?>" class="btn btn-xs rounded-full"><?= icon('pencil', 12) ?> Edit</a>
+                                <a href="<?= e(url_with_post_origin('confirm-delete-post', ['id' => $p['PostID']], $postOrigin)) ?>" class="btn btn-ghost btn-xs rounded-full"><?= icon('trash', 12) ?> Delete</a>
                             </div>
                         </div>
                     <?php else: ?>
-                        <?php partial('mini_card', ['p' => $p]); ?>
+                        <?php partial('mini_card', ['p' => $p, 'postOrigin' => $postOrigin]); ?>
                     <?php endif; ?>
                 <?php endforeach; ?>
             </div>

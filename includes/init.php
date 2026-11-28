@@ -9,7 +9,8 @@ and this file loads the rest in the right order:
   3. session.php     starts the session + security headers
   4. functions.php   helpers (e(), redirect_to(), csrf, login checks ...)
   5. view.php        helpers for the HTML side (url(), render(), partial() ...)
-  6. an autoloader, so classes in controllers/, models/ and classes/ load themselves
+  6. post_navigation.php  safe return links for post pages
+  7. an autoloader, so classes in controllers/, models/ and classes/ load themselves
 The order matters: session.php uses constants, functions.php uses $db.
 */
 
@@ -38,6 +39,7 @@ require_once __DIR__ . '/connection.php';
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/view.php';
+require_once __DIR__ . '/post_navigation.php';
 
 /*
 Autoloader: when the code says  new LoginController(...)  or  new UserModel(...)  and PHP does not know the class yet,

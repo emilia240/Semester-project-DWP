@@ -7,7 +7,7 @@ Reading order, from big to small: the card title, the maker's username, the tagl
 Needs: $maker = the row from PostModel::makerOfTheWeek(), $comments = the newest comments under that post (may be empty).
 Optional: $wide lets the card fill the wider member welcome column.
 */
-$href = e(url('post', ['id' => $maker['PostID']]));
+$href = e(url_with_post_origin('post', ['id' => $maker['PostID']], $postOrigin));
 $file = ImageUploader::url($maker['CoverFile']);
 $comments = $comments ?? [];
 $wide = $wide ?? false;

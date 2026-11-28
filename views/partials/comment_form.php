@@ -9,7 +9,14 @@ $parent = (int)($parent ?? 0);
 $edit   = (int)($edit ?? 0);
 $boxId  = $edit > 0 ? 'edit-body-' . $edit : ($parent > 0 ? 'reply-body-' . $parent : 'comment-body');
 ?>
-<form method="post" action="<?= e(url($edit > 0 ? 'edit-comment' : 'add-comment')) ?>" class="tbh-card <?= ($parent > 0 || $edit > 0) ? 'mt-3' : 'mt-4' ?> p-4"<?= ($parent > 0 || $edit > 0) ? '' : ' id="comment-form"' ?>>
+<?php
+// Choose the action in separate steps, then keep the original page in its address.
+$formPage = 'add-comment';
+if ($edit > 0) {
+    $formPage = 'edit-comment';
+}
+?>
+<form method="post" action="<?= e(url_with_post_origin($formPage)) ?>" class="tbh-card <?= ($parent > 0 || $edit > 0) ? 'mt-3' : 'mt-4' ?> p-4"<?= ($parent > 0 || $edit > 0) ? '' : ' id="comment-form"' ?>>
     <?= csrf_field() ?>
     <?php if ($edit > 0): ?>
         <input type="hidden" name="id" value="<?= $edit ?>">
@@ -26,7 +33,7 @@ $boxId  = $edit > 0 ? 'edit-body-' . $edit : ($parent > 0 ? 'reply-body-' . $par
     <textarea class="textarea w-full" rows="3" name="body" id="<?= $boxId ?>" required maxlength="<?= CommentController::MAX_LENGTH ?>"<?= !empty($focus) ? ' autofocus' : '' ?>
         placeholder="<?= $parent > 0 ? 'Write a reply…' : 'Ask about the technique, or tell them what’s working.' ?>"><?= e($text ?? '') ?></textarea>
     <div class="mt-3 flex items-center justify-end gap-2">
-        <?php if ($parent > 0 || $edit > 0): ?><a href="<?= e(url('post', ['id' => $postId]) . '#comment-' . ($edit > 0 ? $edit : $parent)) ?>" class="btn btn-ghost btn-sm rounded-full">Cancel</a><?php endif; ?>
+        <?php if ($parent > 0 || $edit > 0): ?><a href="<?= e(url_with_post_origin('post', ['id' => $postId]) . '#comment-' . ($edit > 0 ? $edit : $parent)) ?>" class="btn btn-ghost btn-sm rounded-full">Cancel</a><?php endif; ?>
         <button type="submit" class="btn btn-primary btn-sm rounded-full"><?= $edit > 0 ? 'Save changes' : ($parent > 0 ? 'Send reply' : 'Post comment') ?></button>
     </div>
 </form>

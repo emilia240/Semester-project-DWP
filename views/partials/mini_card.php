@@ -17,7 +17,7 @@ if (isset($labelClass)) {
     $labelColor = $labelClass;
 }
 
-$link = url('post', ['id' => $p['PostID']]);
+$link = url_with_post_origin('post', ['id' => $p['PostID']], $postOrigin);
 if (isset($href)) {
     $link = $href;
 }

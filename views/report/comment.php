@@ -17,7 +17,7 @@ Needs: $comment, $reasons, $old (reason and details), $error and $back.
         <div class="alert alert-error mt-4" role="alert"><span><?= e($error) ?></span></div>
     <?php endif; ?>
 
-    <form method="post" action="<?= e(url('report-comment')) ?>" class="mt-6 space-y-3">
+    <form method="post" action="<?= e(url_with_post_origin('report-comment')) ?>" class="mt-6 space-y-3">
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int)$comment['CommentID'] ?>">
         <fieldset class="space-y-3">

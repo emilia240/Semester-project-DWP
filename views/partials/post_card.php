@@ -8,7 +8,8 @@ $showStatus = $showStatus ?? false;
 $back = $back ?? 'post';
 $cats = $p['Categories'] !== null ? explode('|', $p['Categories']) : [];
 $tags = $p['Tags'] !== null ? explode('|', $p['Tags']) : [];            // free tags, only letters, digits, - and _, so '|' cannot be inside one
-$link = e(url('post', ['id' => $p['PostID']]));
+$link = e(url_with_post_origin('post', ['id' => $p['PostID']], $postOrigin));
+$shareLink = e(url('post', ['id' => $p['PostID']]));
 $author = ['UserID' => $p['UserID'], 'FirstName' => $p['AuthorFirstName'], 'LastName' => $p['AuthorLastName'], 'AvatarFile' => $p['AuthorAvatarFile']];
 ?>
 <article class="mb-10 break-inside-avoid px-1">
@@ -54,10 +55,10 @@ $author = ['UserID' => $p['UserID'], 'FirstName' => $p['AuthorFirstName'], 'Last
     <?php // A draft has no heart (it is not public), so no footer either. ?>
     <?php if (!$p['IsDraft']): ?>
         <footer class="mt-1 flex items-center gap-1 text-base-content/80">
-            <?php partial('like_button', ['p' => $p, 'back' => $back]); ?>
+            <?php partial('like_button', ['p' => $p, 'back' => $back, 'postOrigin' => $postOrigin]); ?>
             <?php // The count includes visible comments and replies; the link opens the comment section. ?>
             <a href="<?= $link ?>#comments" class="btn btn-ghost btn-sm gap-1" aria-label="<?= (int)$p['CommentCount'] ?> comments"><?= icon('comment', 18) ?> <?= (int)$p['CommentCount'] ?></a>
-            <button type="button" class="btn btn-ghost btn-sm ml-auto" data-copy="<?= $link ?>" aria-label="Copy link"><?= icon('link', 18) ?></button>
+            <button type="button" class="btn btn-ghost btn-sm ml-auto" data-copy="<?= $shareLink ?>" aria-label="Copy link"><?= icon('link', 18) ?></button>
         </footer>
     <?php endif; ?>
 </article>

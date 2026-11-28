@@ -24,7 +24,7 @@ class CommentController extends BaseController
 
         if (!csrf_check()) {
             flash_set('error', 'The form expired. Please try again.');
-            redirect_to($postId > 0 ? url('post', ['id' => $postId]) : url('home'));
+            redirect_to($postId > 0 ? url_with_post_origin('post', ['id' => $postId]) : url('home'));
         }
 
         $post = $postId > 0 ? (new PostModel($this->db))->find($postId, $this->viewerId()) : null;
@@ -56,7 +56,7 @@ class CommentController extends BaseController
         // A double click has the same text and the same parent, not just the same post.
         $same = $comments->sameRecently($userId, $postId, $parentId > 0 ? $parentId : null, $text, self::DOUBLE_CLICK_SECS);
         if ($same !== null) {
-            redirect_to(url('post', ['id' => $postId]) . '#comment-' . $same);
+            redirect_to(url_with_post_origin('post', ['id' => $postId]) . '#comment-' . $same);
         }
 
         if ($comments->countSince($userId, self::LIMIT_SHORT_SECS) >= self::LIMIT_SHORT) {
@@ -67,7 +67,7 @@ class CommentController extends BaseController
         }
 
         $newId = $comments->create($postId, $userId, $parentId > 0 ? $parentId : null, $text);
-        redirect_to(url('post', ['id' => $postId]) . '#comment-' . $newId);
+        redirect_to(url_with_post_origin('post', ['id' => $postId]) . '#comment-' . $newId);
     }
 
     /*
@@ -87,7 +87,7 @@ class CommentController extends BaseController
 
         if (!csrf_check()) {
             flash_set('error', 'The form expired. Please try again.');
-            redirect_to($comment !== null ? url('post', ['id' => $comment['PostID']]) . '#comment-' . $id : url('home'));
+            redirect_to($comment !== null ? url_with_post_origin('post', ['id' => $comment['PostID']]) . '#comment-' . $id : url('home'));
         }
         if ($comment === null || $comment['IsDraft'] || !(int)$comment['AuthorVisible']) {
             $this->notFound();
@@ -107,7 +107,7 @@ class CommentController extends BaseController
             $this->failEdit($comment, $text, 'A comment can be at most ' . self::MAX_LENGTH . ' characters.');
         }
 
-        $postUrl = url('post', ['id' => $comment['PostID']]) . '#comment-' . $id;
+        $postUrl = url_with_post_origin('post', ['id' => $comment['PostID']]) . '#comment-' . $id;
         if ($text === $comment['CommentText']) {
             redirect_to($postUrl);          // nothing changed: no "edited" mark
         }
@@ -125,7 +125,7 @@ class CommentController extends BaseController
     {
         flash_set('error', $message);
         $_SESSION['comment_edit_old'] = ['id' => (int)$comment['CommentID'], 'text' => mb_substr($text, 0, self::MAX_LENGTH + 50)];
-        redirect_to(url('post', ['id' => $comment['PostID'], 'edit' => $comment['CommentID']]) . '#edit-' . $comment['CommentID']);
+        redirect_to(url_with_post_origin('post', ['id' => $comment['PostID'], 'edit' => $comment['CommentID']]) . '#edit-' . $comment['CommentID']);
     }
 
     // Normalize line breaks and remove control characters before storing the text.
@@ -146,7 +146,7 @@ class CommentController extends BaseController
         flash_set('error', $message);
         $_SESSION['comment_old'] = ['post' => $postId, 'parent' => $parentId, 'text' => mb_substr($text, 0, self::MAX_LENGTH + 50)];
         $query = ['id' => $postId] + ($parentId > 0 ? ['reply' => $parentId] : []);
-        redirect_to(url('post', $query) . '#' . ($parentId > 0 ? 'reply-' . $parentId : 'comment-form'));
+        redirect_to(url_with_post_origin('post', $query) . '#' . ($parentId > 0 ? 'reply-' . $parentId : 'comment-form'));
     }
 
     // Show a confirmation page for people without JavaScript.
@@ -190,7 +190,7 @@ class CommentController extends BaseController
 
         $comments->delete($id);
         flash_set('success', 'The comment was deleted.');
-        redirect_to(url('post', ['id' => $comment['PostID']]) . '#comments');
+        redirect_to(url_with_post_origin('post', ['id' => $comment['PostID']]) . '#comments');
     }
 
     // The comment's author, the owner of the post, or an admin may delete it.

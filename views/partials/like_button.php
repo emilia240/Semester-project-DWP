@@ -17,13 +17,18 @@ $count = (int)$p['LikeCount'];
 $liked = (bool)$p['LikedByMe'];
 $show  = (int)$p['AuthorShowLikes'] === 1;
 $id    = (int)$p['PostID'];
+// A card can provide its page; on a post page the address already carries it.
+$origin = null;
+if (isset($postOrigin)) {
+    $origin = $postOrigin;
+}
 ?>
 <?php if (!logged_in()): ?>
-    <a href="<?= e(url('login', ['back' => $id])) ?>" class="btn btn-ghost btn-sm gap-1 tbh-like" aria-label="Like. Log in to like this post" data-like-guest="<?= $id ?>">
+    <a href="<?= e(url_with_post_origin('login', ['back' => $id], $origin)) ?>" class="btn btn-ghost btn-sm gap-1 tbh-like" aria-label="Like. Log in to like this post" data-like-guest="<?= $id ?>">
         <?= icon('heart', 18) ?><?php if ($show): ?><span><?= $count ?></span><?php endif; ?>
     </a>
 <?php else: ?>
-    <form method="post" action="<?= e(url('like')) ?>" class="inline-flex" data-like-form>
+    <form method="post" action="<?= e(url_with_post_origin('like')) ?>" class="inline-flex" data-like-form>
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= $id ?>">
         <input type="hidden" name="back" value="<?= e($back) ?>">

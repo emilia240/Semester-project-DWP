@@ -99,7 +99,7 @@ class AuthController extends BaseController
                     // Back to the post whose heart was clicked, if there was one (see the top of this method).
                     $backId = (int)($_SESSION['login_back'] ?? 0);
                     unset($_SESSION['login_back']);
-                    redirect_to($backId > 0 ? url('post', ['id' => $backId]) : url('home'));
+                    redirect_to($backId > 0 ? url_with_post_origin('post', ['id' => $backId]) : url('home'));
                 }
             }
         }

@@ -135,6 +135,8 @@ class HomeController extends BaseController
             'pickedIds' => $pickedIds,
             'clearUrl'  => $this->hotFeedUrl($sort, []),
             'pg'      => $pg,
+            // Keep the feed choices when opening a post from this page.
+            'postOrigin' => ['page' => 'home', 'pg' => $pg, 'tab' => $tab, 'sort' => $sort, 'cat' => $pickedIds],
             'coolest' => $model->coolest($this->viewerId()),
             'maker'   => $maker,
             // The newest comments under the maker's post fade in and out on the maker card.

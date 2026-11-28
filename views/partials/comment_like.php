@@ -13,11 +13,11 @@ $liked = (bool)$c['LikedByMe'];
 $show  = (int)$c['AuthorShowLikes'] === 1;
 ?>
 <?php if (!logged_in()): ?>
-    <a href="<?= e(url('login', ['back' => (int)$c['PostID']])) ?>" class="btn btn-ghost btn-xs gap-1 tbh-like" aria-label="Like. Log in to like this comment" data-like-guest="<?= $cid ?>">
+    <a href="<?= e(url_with_post_origin('login', ['back' => (int)$c['PostID']])) ?>" class="btn btn-ghost btn-xs gap-1 tbh-like" aria-label="Like. Log in to like this comment" data-like-guest="<?= $cid ?>">
         <?= icon('heart', 14) ?><?php if ($show && $count > 0): ?><span><?= $count ?></span><?php endif; ?>
     </a>
 <?php else: ?>
-    <form method="post" action="<?= e(url('like-comment')) ?>" class="inline-flex" data-like-form>
+    <form method="post" action="<?= e(url_with_post_origin('like-comment')) ?>" class="inline-flex" data-like-form>
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= $cid ?>">
         <button type="submit" class="btn btn-ghost btn-xs gap-1 tbh-like" aria-pressed="<?= $liked ? 'true' : 'false' ?>" aria-label="Like this comment">

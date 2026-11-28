@@ -22,8 +22,8 @@ $commentCtx = [
 $author = ['UserID' => $post['UserID'], 'FirstName' => $post['AuthorFirstName'], 'LastName' => $post['AuthorLastName'], 'AvatarFile' => $post['AuthorAvatarFile']];
 ?>
 <section class="mx-auto max-w-[120rem] px-4 pb-16 pt-6 sm:px-16 md:px-24 lg:px-40"<?= $savedForm !== null ? ' data-saved-post-form="' . e($savedForm) . '"' : '' ?>>
-    <?php // Go straight to the feed, even after several comment or report pages. ?>
-    <a href="<?= e(url('home')) ?>" class="btn btn-ghost btn-sm mb-4 gap-1"><?= icon('back', 16) ?> Back</a>
+    <?php // Go back to the page that opened this post, or Home for a shared link. ?>
+    <a href="<?= e(post_back_url()) ?>" class="btn btn-ghost btn-sm mb-4 gap-1"><?= icon('back', 16) ?> Back</a>
 
     <div class="grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <?php // Show the cover photo and the optional step photos. ?>
@@ -77,7 +77,7 @@ $author = ['UserID' => $post['UserID'], 'FirstName' => $post['AuthorFirstName'],
                     ?>
                     <?php if (logged_in()): ?>
                         <?php // A small form. id = the author. back_post = this post, so after the click we come back here. Who follows is taken from the login. ?>
-                        <form method="post" action="<?= e(url('follow')) ?>">
+                        <form method="post" action="<?= e(url_with_post_origin('follow')) ?>">
                             <?= csrf_field() ?>
                             <input type="hidden" name="id" value="<?= e((string)$post['UserID']) ?>">
                             <input type="hidden" name="back_post" value="<?= e((string)$post['PostID']) ?>">
@@ -85,14 +85,14 @@ $author = ['UserID' => $post['UserID'], 'FirstName' => $post['AuthorFirstName'],
                         </form>
                     <?php else: ?>
                         <?php // A visitor cannot follow: the button leads to the login page, and after logging in we come back to this post (like the heart). ?>
-                        <a href="<?= e(url('login', ['back' => $post['PostID']])) ?>" class="<?= e($followClass) ?>"><?= e($followText) ?></a>
+                        <a href="<?= e(url_with_post_origin('login', ['back' => $post['PostID']])) ?>" class="<?= e($followClass) ?>"><?= e($followText) ?></a>
                     <?php endif; ?>
                 <?php endif; ?>
                 <?php if ($mine): ?>
-                    <a href="<?= e(url('edit', ['id' => $post['PostID']])) ?>" class="btn rounded-full"><?= icon('pencil', 16) ?> Edit</a>
+                    <a href="<?= e(url_with_post_origin('edit', ['id' => $post['PostID']])) ?>" class="btn rounded-full"><?= icon('pencil', 16) ?> Edit</a>
                 <?php endif; ?>
                 <?php if ($canDelete): ?>
-                    <a href="<?= e(url('confirm-delete-post', ['id' => $post['PostID']])) ?>" class="btn btn-ghost rounded-full text-error" data-confirm="Delete “<?= e($post['PostTitle']) ?>”?" data-confirm-text="The photos will be removed for good." data-confirm-form="delete-form"><?= icon('trash', 16) ?> Delete</a>
+                    <a href="<?= e(url_with_post_origin('confirm-delete-post', ['id' => $post['PostID']])) ?>" class="btn btn-ghost rounded-full text-error" data-confirm="Delete “<?= e($post['PostTitle']) ?>”?" data-confirm-text="The photos will be removed for good." data-confirm-form="delete-form"><?= icon('trash', 16) ?> Delete</a>
                 <?php endif; ?>
             </div>
 
@@ -130,7 +130,7 @@ $author = ['UserID' => $post['UserID'], 'FirstName' => $post['AuthorFirstName'],
                         <div class="tbh-card mt-4 p-5 text-center">
                             <p class="font-bold">Want to ask about the technique?</p>
                             <p class="text-sm opacity-80">Only members can write comments. Everyone can read them.</p>
-                            <div class="mt-3 flex justify-center gap-2"><a href="<?= e(url('join')) ?>" class="btn btn-primary btn-sm rounded-full">Join us</a><a href="<?= e(url('login', ['back' => $post['PostID']])) ?>" class="btn btn-sm rounded-full">Log in</a></div>
+                            <div class="mt-3 flex justify-center gap-2"><a href="<?= e(url('join')) ?>" class="btn btn-primary btn-sm rounded-full">Join us</a><a href="<?= e(url_with_post_origin('login', ['back' => $post['PostID']])) ?>" class="btn btn-sm rounded-full">Log in</a></div>
                         </div>
                     <?php else: ?>
                         <?php // Keep the text after a mistake so the member can correct it. ?>

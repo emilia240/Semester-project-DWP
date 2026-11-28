@@ -93,7 +93,7 @@ class LikeController extends BaseController
             echo json_encode(['ok' => true, 'liked' => $liked, 'count' => $count]);
             return;
         }
-        redirect_to(url('post', ['id' => $before['postId']]) . '#comment-' . $id);
+        redirect_to(url_with_post_origin('post', ['id' => $before['postId']]) . '#comment-' . $id);
     }
 
     // An error for the comment heart: JSON for JavaScript, otherwise a message on the front page (we may not know the post).
@@ -125,7 +125,7 @@ class LikeController extends BaseController
     private function backUrl(string $back, int $id): string
     {
         if ($back === 'post' && $id > 0) {
-            return url('post', ['id' => $id]);
+            return url_with_post_origin('post', ['id' => $id]);
         }
         return url($back === 'members' ? 'members' : 'home');
     }

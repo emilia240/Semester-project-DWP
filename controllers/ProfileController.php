@@ -133,6 +133,8 @@ class ProfileController extends BaseController
             'hidden'         => $hidden,
             'posts'          => $posts,
             'show'           => $show,
+            // Return to this member and the selected post filter.
+            'postOrigin'     => ['page' => 'profile', 'id' => $profileId, 'show' => $show],
             'crafts'         => $crafts,
             'links'          => $links,
             'publishedCount' => $publishedCount,
@@ -170,7 +172,7 @@ class ProfileController extends BaseController
         // not to the profile. A 0 means the button was not on a post page.
         $backPostId = $this->readId(post_str('back_post'));
         if ($backPostId !== 0) {
-            $backUrl = url('post', ['id' => $backPostId]);
+            $backUrl = url_with_post_origin('post', ['id' => $backPostId]);
         }
 
         // Step 3: is the form really from our own page? (CSRF token)

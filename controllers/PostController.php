@@ -415,7 +415,7 @@ class PostController extends BaseController
             'postId' => $postId,
             'form'   => $post === null ? 'create' : 'edit-' . $postId,
         ];
-        redirect_to(url('post', ['id' => $postId, 'saved' => $saveToken]));
+        redirect_to(url_with_post_origin('post', ['id' => $postId, 'saved' => $saveToken]));
         return $errors;                                // never reached: redirect_to() ends the script
     }
 

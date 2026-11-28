@@ -94,6 +94,8 @@ class ExploreController extends BaseController
             'chips'       => $chips,
             'pickedIds'   => $pickedIds,
             'search'         => $search,
+            // Remember the applied choices when a photo opens a post.
+            'postOrigin'     => ['page' => 'explore', 'pg' => $pg, 'cat' => $pickedIds, 'q' => $search],
             // "Clear" for the ticks keeps the search words. "Clear search" keeps the ticks.
             'clearUrl'       => $this->exploreUrl([], $search),
             'clearSearchUrl' => $this->exploreUrl($pickedIds, ''),

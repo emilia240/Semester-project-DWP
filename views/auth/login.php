@@ -13,7 +13,7 @@ partial('auth_open');
     </div>
 <?php endif; ?>
 
-<form method="post" action="<?= e(url('login')) ?>" class="mt-8 space-y-4">
+<form method="post" action="<?= e(url_with_post_origin('login')) ?>" class="mt-8 space-y-4">
     <?= csrf_field() ?>
     <label class="block">
         <span class="mb-1 block font-bold">Email</span>

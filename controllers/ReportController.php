@@ -26,7 +26,7 @@ class ReportController extends BaseController
         }
 
         $commentId = (int)$comment['CommentID'];
-        $back = url('post', ['id' => $comment['PostID']]) . '#comment-' . $commentId;
+        $back = url_with_post_origin('post', ['id' => $comment['PostID']]) . '#comment-' . $commentId;
         $me = (int)$this->user['UserID'];
         if ((int)$comment['UserID'] === $me) {
             $this->returnToComments((int)$comment['PostID'], 'error', 'You cannot report your own comment.');
@@ -57,7 +57,7 @@ class ReportController extends BaseController
 
             // After a POST error, keep the values once and redirect to the normal form page.
             $_SESSION['report_old'] = ['commentId' => $commentId, 'values' => $old, 'error' => $error];
-            redirect_to(url('report-comment', ['id' => $commentId]));
+            redirect_to(url_with_post_origin('report-comment', ['id' => $commentId]));
         }
 
         // Only restore a failed form for the same comment, and only once.
@@ -81,6 +81,6 @@ class ReportController extends BaseController
     private function returnToComments(int $postId, string $type, string $message): void
     {
         $_SESSION['report_notice'] = ['postId' => $postId, 'type' => $type, 'message' => $message];
-        redirect_to(url('post', ['id' => $postId]) . '#comments');
+        redirect_to(url_with_post_origin('post', ['id' => $postId]) . '#comments');
     }
 }

@@ -96,7 +96,7 @@ Needs: $user (null = a visitor), $posts (the cards to show), $pg (the page numbe
                 $tileLabel = 'Open ' . $p['PostTitle'] . ' by ' . $p['AuthorUsername'];
                 ?>
                 <div class="mb-3 break-inside-avoid">
-                    <a href="<?= e(url('post', ['id' => $p['PostID']])) ?>" class="group relative block overflow-hidden rounded-box bg-base-300" aria-label="<?= e($tileLabel) ?>">
+                    <a href="<?= e(url_with_post_origin('post', ['id' => $p['PostID']], $postOrigin)) ?>" class="group relative block overflow-hidden rounded-box bg-base-300" aria-label="<?= e($tileLabel) ?>">
                         <?php // The smaller picture loads faster. h-auto + w-full keeps the whole picture visible in its own shape. ?>
                         <img src="<?= e(ImageUploader::url($p['CoverFile'], true)) ?>" <?= image_attrs($p['CoverFile'], true) ?> alt="<?= e($p['AltText'] ?? $p['PostTitle']) ?>" loading="lazy" class="h-auto w-full">
                         <?php // The info layer: invisible until the mouse is on the tile or the keyboard focus is on the link. ?>

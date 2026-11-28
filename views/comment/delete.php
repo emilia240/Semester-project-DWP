@@ -14,10 +14,10 @@ $replies = (int)$comment['ReplyCount'];
     <p class="mt-4">This cannot be undone.<?= $replies > 0 ? ' Its ' . $replies . ' ' . ($replies === 1 ? 'reply' : 'replies') . ' will be removed too.' : '' ?></p>
 
     <?php // Only the POST form can delete; the link merely returns to the comment. ?>
-    <form method="post" action="<?= e(url('delete-comment')) ?>" class="mt-6 flex flex-wrap gap-3">
+    <form method="post" action="<?= e(url_with_post_origin('delete-comment')) ?>" class="mt-6 flex flex-wrap gap-3">
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int)$comment['CommentID'] ?>">
-        <a href="<?= e(url('post', ['id' => $comment['PostID']]) . '#comment-' . (int)$comment['CommentID']) ?>" class="btn rounded-full">Keep it</a>
+        <a href="<?= e(url_with_post_origin('post', ['id' => $comment['PostID']]) . '#comment-' . (int)$comment['CommentID']) ?>" class="btn rounded-full">Keep it</a>
         <button type="submit" class="btn btn-error rounded-full">Yes, delete</button>
     </form>
 </section>

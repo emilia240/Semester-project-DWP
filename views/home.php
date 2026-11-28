@@ -76,7 +76,7 @@ Needs: $user, $posts (the cards to show), $tab ('hot', 'boards' or 'following'),
             <h2 class="text-4xl font-semibold leading-tight sm:text-5xl">Post what you made. Say how you made it.</h2>
             <p class="mt-5 max-w-xl text-xl opacity-80">Everything here was drawn, stitched, thrown, folded or painted by a person. Beginners and experts sit side by side, and the messy middle is welcome.</p>
         </div>
-        <?php if ($maker !== null) { partial('maker_card', ['maker' => $maker, 'comments' => $makerComments]); } ?>
+        <?php if ($maker !== null) { partial('maker_card', ['maker' => $maker, 'comments' => $makerComments, 'postOrigin' => $postOrigin]); } ?>
     </section>
 <?php else: ?>
     <?php // Members get a compact welcome and more room for the maker card on large screens. ?>
@@ -94,7 +94,7 @@ Needs: $user, $posts (the cards to show), $tab ('hot', 'boards' or 'following'),
             <div class="mt-6 flex flex-wrap gap-3"><a href="<?= e(url('create')) ?>" class="btn btn-primary rounded-full">Make a post <?= icon('arrow', 16) ?></a><a href="<?= e(url('profile')) ?>" class="btn btn-ghost rounded-full">My profile</a></div>
         <?php endif; ?>
         </div>
-        <?php if ($maker !== null) { partial('maker_card', ['maker' => $maker, 'comments' => $makerComments, 'wide' => $user['RoleName'] !== 'admin']); } ?>
+        <?php if ($maker !== null) { partial('maker_card', ['maker' => $maker, 'comments' => $makerComments, 'wide' => $user['RoleName'] !== 'admin', 'postOrigin' => $postOrigin]); } ?>
     </section>
 <?php endif; ?>
 
@@ -113,7 +113,7 @@ $hasAside = !empty($coolest);
                 <svg class="text-accent" width="120" height="8" viewBox="0 0 120 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M2 4c10-5 18 5 29 0s18 5 29 0 18 5 29 0 18 5 29 0"/></svg>
                 <?php // A grid keeps each tape with its picture instead of splitting it between columns. ?>
                 <div class="mt-5 grid grid-cols-2 items-start gap-x-4">
-                    <?php foreach ($coolest as $i => $p) { partial('polaroid_card', ['p' => $p, 'i' => $i]); } ?>
+                    <?php foreach ($coolest as $i => $p) { partial('polaroid_card', ['p' => $p, 'i' => $i, 'postOrigin' => $postOrigin]); } ?>
                 </div>
             </div>
         </aside>
@@ -254,7 +254,7 @@ $hasAside = !empty($coolest);
                 <p class="mt-5 font-display text-xl italic opacity-80">Makers you love and cherish in this community.</p>
             <?php endif; ?>
             <div class="tbh-feed mt-6 columns-1 gap-8 md:columns-2 <?= $hasAside ? '2xl:columns-3' : 'lg:columns-3' ?>">
-                <?php foreach ($posts as $p) { partial('post_card', ['p' => $p, 'back' => 'home']); } ?>
+                <?php foreach ($posts as $p) { partial('post_card', ['p' => $p, 'back' => 'home', 'postOrigin' => $postOrigin]); } ?>
             </div>
             <?php if ($user === null): ?>
                 <?php // Visitors only get a taste of the feed. ?>

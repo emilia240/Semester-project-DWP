@@ -25,7 +25,7 @@ The little windows (dialogs) that any page can open. They are filled in by asset
     <div class="modal-box">
         <h3 class="text-xl font-semibold">Report this comment</h3>
         <p class="pt-2 text-sm opacity-80">Thank you for looking out for the community. A moderator will take a look.</p>
-        <form method="post" action="<?= e(url('report-comment')) ?>" class="mt-4 space-y-3">
+        <form method="post" action="<?= e(url_with_post_origin('report-comment')) ?>" class="mt-4 space-y-3">
             <?= csrf_field() ?>
             <input type="hidden" name="id" value="" id="report-id">
             <?php foreach (ReportController::REASONS as $key => $label): ?>
