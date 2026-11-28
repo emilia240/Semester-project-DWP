@@ -15,6 +15,7 @@
             <ul class="mt-3 space-y-2">
                 <li><a class="link link-hover" href="<?= e(url('home')) ?>">Home</a></li>
                 <li><a class="link link-hover" href="<?= e(url('explore')) ?>">Explore</a></li>
+                <li><a class="link link-hover" href="<?= e(url('about')) ?>">About, rules and contact</a></li>
                 <?php if ($user === null): ?>
                     <li><a class="link link-hover" href="<?= e(url('join')) ?>">Join us</a></li>
                     <li><a class="link link-hover" href="<?= e(url('login')) ?>">Log in</a></li>

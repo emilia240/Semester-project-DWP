@@ -41,6 +41,7 @@ $routes = [
     'edit-profile' => ['ProfileController', 'edit', 'member'],                // GET shows the form, POST saves it (my own profile only)
     'join-crafts'     => ['OnboardingController', 'crafts', 'onboarding'],        // join step 2
     'join-guidelines' => ['OnboardingController', 'guidelines', 'onboarding'],    // join step 3
+    'about'       => ['AboutController', 'index', 'all'],               // About, rules and contact: the texts the admin edits
     'post'        => ['PostController', 'show', 'all'],
     'create'      => ['PostController', 'create', 'member'],
     'edit'        => ['PostController', 'edit', 'member'],
