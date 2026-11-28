@@ -257,6 +257,8 @@ so every check that matters is repeated in PHP.
         e.preventDefault();
         $('#confirm-title').textContent = b.getAttribute('data-confirm');
         $('#confirm-text').textContent = b.getAttribute('data-confirm-text') || '';
+        // The text of the Yes button: data-confirm-yes="Yes, ban" changes it. Without it the button says "Yes, delete".
+        $('#confirm-yes').textContent = b.getAttribute('data-confirm-yes') || 'Yes, delete';
         pendingForm = b.getAttribute('data-confirm-form');
         if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
         dialog.showModal();

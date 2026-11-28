@@ -2,6 +2,7 @@
 /*
 The little windows (dialogs) that any page can open. They are filled in by assets/js/app.js:
   data-confirm="Title" data-confirm-text="..." data-confirm-form="formId"   -> "Are you sure?" (then it sends that form)
+  data-confirm-yes="Yes, ban"                                                 -> optional: the words on the Yes button (default "Yes, delete")
   a link with data-ext                                                        -> "Do you trust this link?"
   a link with data-report="commentId"                                         -> "Report this comment"
 */
