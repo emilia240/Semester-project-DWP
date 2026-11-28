@@ -6,9 +6,14 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
 
   index   the dashboard: the numbers of the site at a glance
   site    edit the site description, the rules and the contact information (GET shows the form, POST saves it)
+  users   the list of all users, 12 on a page, with a search (only looking for now; ban and block come in the next step)
 */
 class AdminController extends BaseController
 {
+    private const USERS_PER_PAGE = 12;     // The same page size as Explore.
+    private const MAX_PAGE       = 9999;   // Limits the OFFSET used by a page number from the address.
+    private const MAX_SEARCH     = 50;     // The most characters a search may have.
+
     public function index(): void
     {
         // The model counts members, posts, comments and so on. The controller only hands the numbers to the view.
@@ -85,5 +90,101 @@ class AdminController extends BaseController
         }
 
         $this->render('admin/site', ['title' => 'Admin: site texts', 'values' => $values, 'errors' => $errors]);
+    }
+
+    // =================================================================
+    //   Users: the list of everybody who has an account, 12 on a page, with a search
+    //   (the same pages as Explore: we ask for ONE MORE user than we show; if it exists there is a next page)
+    // =================================================================
+    public function users(): void
+    {
+        // Read the page number. It starts as 1 and only changes when the address holds a good number.
+        $pg = 1;
+        // ?? '1' means: when there is no pg in the address, use the text '1'.
+        $pgFromAddress = $_GET['pg'] ?? '1';
+        // && means "and also". ctype_digit is true when the text has digits only. A text longer than 4 characters is too big.
+        if (is_string($pgFromAddress) && ctype_digit($pgFromAddress) && strlen($pgFromAddress) <= 4) {
+            // (int) turns the text "3" into the number 3.
+            $pg = (int)$pgFromAddress;
+        }
+        if ($pg < 1) {
+            $pg = 1;
+        }
+        if ($pg > self::MAX_PAGE) {
+            $pg = self::MAX_PAGE;
+        }
+
+        // The search words from the address (user input, so readSearch() checks them). An empty text means no search.
+        $search = $this->readSearch();
+
+        $perPage = self::USERS_PER_PAGE;
+        $offset  = ($pg - 1) * $perPage;
+
+        // Ask for one more user than we show. If it comes, there is a next page.
+        $admin   = new AdminModel($this->db);
+        $users   = $admin->listUsers($perPage + 1, $offset, $search);
+        $hasNext = count($users) > $perPage;
+        // array_slice keeps only the users we show. The extra one (only used to find out about the next page) is dropped.
+        $users   = array_slice($users, 0, $perPage);
+
+        // Do not offer a Next link that would lead back to the same maximum page.
+        $atPageLimit = false;
+        if ($pg === self::MAX_PAGE && $hasNext) {
+            $atPageLimit = true;
+        }
+
+        // For every user we prepare short texts for the table: the status, the join date and e-mail confirmed.
+        $rows = [];
+        foreach ($users as $oneUser) {
+            // Status: blocked for good, banned until a date, or active.
+            if ((int)$oneUser['BannedNow'] === 1) {
+                if ($oneUser['BannedUntil'] === null) {
+                    $oneUser['StatusText'] = 'Blocked';
+                } else {
+                    $oneUser['StatusText'] = 'Banned until ' . date('j M Y', strtotime($oneUser['BannedUntil']));
+                }
+            } else {
+                $oneUser['StatusText'] = 'Active';
+            }
+
+            // Joined: the date the account was made, like 24 Nov 2026.
+            $oneUser['JoinedText'] = date('j M Y', strtotime($oneUser['CreatedAt']));
+
+            // A user who never clicked the link in the e-mail has EmailVerifiedAt = NULL.
+            if ($oneUser['EmailVerifiedAt'] === null) {
+                $oneUser['ConfirmedText'] = 'No';
+            } else {
+                $oneUser['ConfirmedText'] = 'Yes';
+            }
+
+            $rows[] = $oneUser;
+        }
+
+        $this->render('admin/users', [
+            'title'       => 'Admin: users',
+            'rows'        => $rows,
+            'pg'          => $pg,
+            'hasNext'     => $hasNext,
+            'atPageLimit' => $atPageLimit,
+            'search'      => $search,
+        ]);
+    }
+
+    // Read ?q=... from the address. It is user input, so it is checked. Anything wrong quietly becomes "" (no search).
+    // (ExploreController has the same function for its search.)
+    private function readSearch(): string
+    {
+        $fromAddress = $_GET['q'] ?? '';      // ?? '' means: no q in the address = an empty text
+        // ?q[]=x gives a list, not text. ! means "not". We ignore it.
+        if (!is_string($fromAddress)) {
+            return '';
+        }
+        // trim cuts the spaces off the start and the end.
+        $text = trim($fromAddress);
+        // A text that is too long is ignored. mb_strlen counts letters like æ ø å as one character each.
+        if (mb_strlen($text) > self::MAX_SEARCH) {
+            return '';
+        }
+        return $text;
     }
 }

@@ -6,6 +6,7 @@ The current page gets a filled button and aria-current="page", so a screen reade
 $adminItems = [
     'admin'      => 'Dashboard',
     'admin-site' => 'Site texts',
+    'admin-users' => 'Users',
 ];
 ?>
 <nav class="mt-6 flex flex-wrap gap-2" aria-label="Admin menu">
