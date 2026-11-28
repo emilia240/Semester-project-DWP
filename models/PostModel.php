@@ -68,10 +68,58 @@ class PostModel
 
     // The newest published posts, one row per post with its cover picture.
     // $onlyCrafts = the ticked crafts (a list of craft ids). Empty list = no filter.
-    public function latest(int $limit, int $offset = 0, int $viewerId = 0, array $onlyCrafts = []): array
+    // $search = the words typed in the Explore search bar. Empty text = no search.
+    public function latest(int $limit, int $offset = 0, int $viewerId = 0, array $onlyCrafts = [], string $search = ''): array
     {
         $filter = $this->craftFilter($onlyCrafts);
-        return $this->cards($filter['where'], $filter['params'], $limit, $offset, $viewerId);
+        $where  = $filter['where'];
+        $params = $filter['params'];
+
+        // A search adds one more AND part to the WHERE, and its own parameters.
+        if ($search !== '') {
+            $searchFilter = $this->searchFilter($search);
+            $where .= $searchFilter['where'];
+            foreach ($searchFilter['params'] as $name => $value) {
+                $params[$name] = $value;
+            }
+        }
+
+        return $this->cards($where, $params, $limit, $offset, $viewerId);
+    }
+
+    /*
+    The search on the Explore page: "posts where the words appear in the title, in a tag, in the maker's name or in a craft".
+    It returns an extra piece of WHERE text and its parameters, like craftFilter() does.
+    The text comes from the address, so it only travels as a parameter (:search0 ... :search4), never inside the SQL text.
+    Every column is checked with LOWER(...), and the text is made lower case too, so "Crochet" and "crochet" find the same posts.
+    (The database uses utf8mb4_bin, which is case-sensitive, so without LOWER a search for "crochet" would miss "Crochet".)
+    LIKE '%mira%' means: the text mira anywhere inside the value. % stands for "any characters".
+    One parameter name for each place, because the same :name may not appear twice in one query.
+    The tags, crafts and the maker are checked with EXISTS or on the author row that is already joined (u).
+    */
+    private function searchFilter(string $search): array
+    {
+        // mb_strtolower makes the text lower case, also for letters like Æ Ø Å.
+        $lower   = mb_strtolower($search);
+        $pattern = '%' . $lower . '%';
+
+        $where = ' AND ('
+               . 'LOWER(p.PostTitle) LIKE :search0'
+               . ' OR EXISTS (SELECT 1 FROM `PostTag` st JOIN `Tag` stg ON stg.TagID = st.TagID WHERE st.PostID = p.PostID AND LOWER(stg.TagName) LIKE :search1)'
+               . ' OR LOWER(u.Username) LIKE :search2'
+               . " OR LOWER(CONCAT(u.FirstName, ' ', u.LastName)) LIKE :search3"
+               . ' OR EXISTS (SELECT 1 FROM `PostCategory` sc JOIN `Category` scat ON scat.CategoryID = sc.CategoryID WHERE sc.PostID = p.PostID AND LOWER(scat.CategoryName) LIKE :search4)'
+               . ')';
+
+        $params = [
+            ':search0' => $pattern,
+            ':search1' => $pattern,
+            ':search2' => $pattern,
+            ':search3' => $pattern,
+            ':search4' => $pattern,
+        ];
+
+        return ['where' => $where, 'params' => $params];
     }
 
     /*

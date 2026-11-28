@@ -1,43 +1,82 @@
 <?php
 /*
-The Explore page: a wall of cover photos to browse, newest first, with pages. The craft chips on top filter the wall.
+The Explore page: a wall of cover photos to browse, newest first, with pages. The craft filter narrows the wall.
 Needs: $user (null = a visitor), $posts (the cards to show), $pg (the page number), $hasNext (is there a next page?), $atPageLimit,
-       $chips (one chip for every craft: name, on or off, link), $pickedIds (the ticked craft ids), $clearUrl (Explore without ticks).
+       $chips (one choice for every craft: id, name, on or off), $pickedIds (the ticked craft ids), $clearUrl (Explore without ticks),
+       $search (the typed words, "" = no search), $clearSearchUrl (Explore without the words, ticks kept).
 */
 ?>
-<section class="mx-auto max-w-[120rem] px-4 pb-16 pt-6 sm:px-16 md:px-24 lg:px-40" aria-labelledby="explore-h">
+<section class="pb-16" aria-labelledby="explore-h">
     <?php // Keep the page heading for screen readers, without showing it above the photos. ?>
     <h1 id="explore-h" class="sr-only">Explore</h1>
 
-    <?php // The craft chips: every craft. A click ticks or unticks it, and the wall shows only posts with a ticked craft. The row scrolls sideways when it is too long. ?>
-    <div class="mt-6 scroll-mt-24" id="explore-crafts">
-        <p class="mb-2 text-sm font-bold opacity-80" id="explore-crafts-h">Browse by craft</p>
-        <div class="flex gap-2 overflow-x-auto pb-2" role="group" aria-labelledby="explore-crafts-h">
-            <?php if (count($pickedIds) > 0): ?>
-                <a href="<?= e($clearUrl) ?>" class="btn btn-sm btn-ghost whitespace-nowrap rounded-full"><?= icon('x', 14) ?> Clear</a>
-            <?php endif; ?>
-            <?php foreach ($chips as $chip): ?>
-                <?php
-                // Same look as the chips on the front page: both states use the theme colour. A ticked chip is filled and has a check mark.
-                // 'relative' keeps the hidden "Selected:" text inside the chip. Without it the text sits outside the sideways-scrolling row and makes the whole page scroll sideways on a phone.
-                $chipClass = 'btn btn-sm whitespace-nowrap relative rounded-full btn-outline btn-primary';
-                if ($chip['on']) {
-                    $chipClass = 'btn btn-sm whitespace-nowrap relative rounded-full btn-primary';
-                }
-                ?>
-                <a href="<?= e($chip['href']) ?>" class="<?= e($chipClass) ?>">
-                    <?php if ($chip['on']): ?><?= icon('check', 14) ?><span class="sr-only">Selected: </span><?php endif; ?>
-                    <?= e($chip['name']) ?>
-                </a>
-            <?php endforeach; ?>
+    <?php // The search and craft filter stay below the site header while the photos scroll. ?>
+    <div class="sticky top-16 z-30 border-y border-base-300 bg-base-200 py-3">
+    <div class="mx-auto max-w-[120rem] px-4 sm:px-16 md:px-24 lg:px-40">
+    <div class="flex flex-col items-start gap-3">
+    <form id="explore-filters" method="get" action="index.php" role="search" class="flex w-full max-w-[38rem] items-center gap-2">
+            <?php // GET forms send these fields in the address, so the front controller opens the Explore page. ?>
+            <input type="hidden" name="page" value="explore">
+            <label for="explore-q" class="sr-only">Search posts by title, tag, maker or craft</label>
+            <?php // maxlength 50 matches the limit in ExploreController (it is checked there too, because the address can be typed by hand). ?>
+            <input id="explore-q" type="search" name="q" value="<?= e($search) ?>" maxlength="50" placeholder="Search a title, tag, maker or craft" class="input input-sm input-bordered min-w-0 w-full rounded-full">
+            <button type="submit" class="btn btn-sm btn-primary rounded-full"><?= icon('search', 16) ?> Search</button>
+    </form>
+    <?php // Choose several crafts, then apply them together with the search words. ?>
+    <div id="explore-crafts">
+        <details class="relative">
+            <summary class="btn btn-sm btn-secondary rounded-full"><?= icon('filter', 16) ?> Choose crafts</summary>
+            <div class="absolute left-0 z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-box border border-base-300 bg-base-100 p-4 shadow-xl">
+                <fieldset>
+                    <legend class="sr-only">Browse by craft</legend>
+                    <?php // Scroll the list rather than making a long menu on a phone. ?>
+                    <div class="max-h-60 space-y-2 overflow-y-auto">
+                        <?php foreach ($chips as $chip): ?>
+                            <label class="flex cursor-pointer items-center gap-2">
+                                <?php // form connects this choice to the search form, even though it sits outside the sticky band. ?>
+                                <input type="checkbox" form="explore-filters" class="checkbox checkbox-sm" name="cat[]" value="<?= (int)$chip['id'] ?>"<?= $chip['on'] ? ' checked' : '' ?>>
+                                <span><?= e($chip['name']) ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                </fieldset>
+                <?php // After applying crafts, return to the filter without losing the search words. ?>
+                <button type="submit" form="explore-filters" formaction="<?= e(url('explore') . '#explore-crafts') ?>" class="btn btn-primary btn-sm mt-4">Apply</button>
+            </div>
+        </details>
+    </div>
+    </div>
+    <?php if ($search !== ''): ?>
+        <p class="mt-3 wrap-anywhere text-sm opacity-80">Posts for “<?= e($search) ?>” <a href="<?= e($clearSearchUrl) ?>" class="link link-primary ml-1">Clear search</a></p>
+    <?php endif; ?>
+    <?php if (count($pickedIds) > 0): ?>
+        <?php // Show the applied crafts, not checkbox changes that have not been submitted yet. ?>
+        <div class="mt-2 flex items-center gap-2">
+            <div class="flex min-w-0 gap-2 overflow-x-auto py-1" role="group" aria-label="Selected crafts">
+                <?php foreach ($chips as $chip): ?>
+                    <?php if ($chip['on']): ?>
+                        <span class="badge badge-outline badge-primary whitespace-nowrap"><?= e($chip['name']) ?></span>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </div>
+            <a href="<?= e($clearUrl) ?>" class="btn btn-sm btn-ghost rounded-full"><?= icon('x', 14) ?> Clear</a>
         </div>
+    <?php endif; ?>
+    </div>
     </div>
 
+    <?php // Keep the photos within the same page width as before. ?>
+    <div class="mx-auto max-w-[120rem] px-4 sm:px-16 md:px-24 lg:px-40">
+
     <?php
-    // The page links must keep the ticked crafts. The list goes into the address as cat[]=3&cat[]=7.
+    // The page links must keep the ticked crafts and the search words. The crafts go into the address as cat[]=3&cat[]=7.
     $pageParams = [];
     if (count($pickedIds) > 0) {
         $pageParams['cat'] = $pickedIds;
+    }
+    // ... and the search words.
+    if ($search !== '') {
+        $pageParams['q'] = $search;
     }
     $prevParams = $pageParams;
     $prevParams['pg'] = $pg - 1;
@@ -107,6 +146,13 @@ Needs: $user (null = a visitor), $posts (the cards to show), $pg (the page numbe
         <?php // A page number that is too high: nothing on this page. ?>
         <p class="mt-8 text-lg opacity-80">There are no more posts on this page.</p>
         <p class="mt-4"><a href="<?= e(url('explore', $pageParams)) ?>" class="btn rounded-full">Back to the first page</a></p>
+    <?php elseif ($search !== ''): ?>
+        <?php // The search words (maybe together with the ticked crafts) found nothing. ?>
+        <div class="tbh-card mt-8 p-10 text-center">
+            <p class="font-display text-2xl font-semibold">We could not find anything</p>
+            <p class="mx-auto mt-2 max-w-md opacity-80">No posts match “<?= e($search) ?>”. Try another word, a craft or a tag.</p>
+            <a href="<?= e($clearSearchUrl) ?>" class="btn btn-primary mt-5 rounded-full">Clear search</a>
+        </div>
     <?php elseif (count($pickedIds) > 0): ?>
         <?php // The ticked crafts have no posts yet. ?>
         <div class="tbh-card mt-8 p-10 text-center">
@@ -118,4 +164,5 @@ Needs: $user (null = a visitor), $posts (the cards to show), $pg (the page numbe
         <p class="mt-8 text-lg opacity-80">No posts yet. <?= $user === null ? 'Be the first one, join us!' : 'Be the first one!' ?></p>
         <?php if ($user !== null): ?><p class="mt-4"><a href="<?= e(url('create')) ?>" class="btn btn-primary rounded-full">Make a post</a></p><?php endif; ?>
     <?php endif; ?>
+    </div>
 </section>
