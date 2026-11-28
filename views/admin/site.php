@@ -1,17 +1,17 @@
 <?php
 /*
-Admin area: edit the site texts. Needs: $user (an admin), $values (description, rules, email, phone) and $errors (field name => message).
+Admin area: edit the site texts (inside the admin layout). Needs: $user (an admin), $values (description, rules, email, phone) and $errors (field name => message).
 Everything from the database goes through e().
 */
 ?>
-<section class="mx-auto max-w-4xl px-4 pb-16 pt-12 sm:px-8">
-    <p class="font-hand text-4xl text-accent">Hi Boss</p>
-    <h1 class="mt-1 text-5xl font-semibold">Site texts</h1>
-    <p class="mt-3 text-lg opacity-80">The description, the rules and the contact information of the site.</p>
+<?php partial('admin_open', ['adminActive' => 'admin-site']); ?>
 
-    <?php partial('admin_nav', ['adminActive' => 'admin-site']); ?>
+    <div>
+        <h2 class="text-3xl font-semibold">Site texts</h2>
+        <p class="mt-1 opacity-80">The description, the rules and the contact information of the site.</p>
+    </div>
 
-    <div class="tbh-card mt-6 p-6">
+    <div class="tbh-card p-6">
         <?php if (isset($errors['form'])): ?>
             <div class="alert alert-error mb-4" role="alert"><span><?= e($errors['form']) ?></span></div>
         <?php endif; ?>
@@ -49,4 +49,4 @@ Everything from the database goes through e().
             <button type="submit" class="btn btn-primary rounded-full">Save the texts</button>
         </form>
     </div>
-</section>
+<?php partial('admin_close'); ?>

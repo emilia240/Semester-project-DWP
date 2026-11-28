@@ -56,7 +56,7 @@ class AdminModel
     */
     public function listUsers(int $limit, int $offset, string $search): array
     {
-        $sql = 'SELECT u.UserID, u.Username, u.FirstName, u.LastName, u.Email, u.CreatedAt, u.EmailVerifiedAt, u.BannedUntil, r.RoleName,
+        $sql = 'SELECT u.UserID, u.Username, u.FirstName, u.LastName, u.AvatarFile, u.Email, u.CreatedAt, u.EmailVerifiedAt, u.BannedUntil, r.RoleName,
                        (u.IsBanned = 1 AND (u.BannedUntil IS NULL OR u.BannedUntil > NOW())) AS BannedNow
                 FROM `User` u
                 LEFT JOIN `Role` r ON r.RoleID = u.RoleID';
