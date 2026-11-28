@@ -132,6 +132,8 @@ CREATE TABLE `User` (
     UNIQUE KEY uq_user_username (`Username`),
     UNIQUE KEY uq_user_email (`Email`),
     KEY idx_user_role (`RoleID`),
+    -- used by Admin > Users: ORDER BY CreatedAt DESC, UserID DESC with 12 users per page
+    KEY idx_user_created (`CreatedAt`, `UserID`),
     CONSTRAINT fk_user_role FOREIGN KEY (`RoleID`) REFERENCES `Role` (`RoleID`) ON DELETE RESTRICT
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_bin;
 

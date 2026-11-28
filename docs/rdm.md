@@ -387,7 +387,8 @@ All of it is written in `sql/01_schema.sql` (tables, indexes) and `sql/03_views_
 4. `trg_report_resolved`: before a report is updated, when `Status` changes from `open` to something else and `ResolvedAt` is empty, set it to now.
 Never a notification for likes. Soren's triggers lecture is still to come: check these against it.
 
-**Indexes (need 2+, we have 7 of our own).** Primary keys, UNIQUE keys and foreign keys are indexed by InnoDB anyway. Ours:
+**Indexes (need 2+, we have 8 of our own).** Primary keys, UNIQUE keys and foreign keys are indexed by InnoDB anyway. Ours:
+- `User(CreatedAt, UserID)`: newest users first in the paginated admin list.
 - `Post(UploadedAt)`: newest posts first (Explore, home feed).
 - `Post(UserID, UploadedAt)`: the posts of one profile.
 - `Post(UserID, CreatedAt)`: count one member's recent posts for the posting limit.
