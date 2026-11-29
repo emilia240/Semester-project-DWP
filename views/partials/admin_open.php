@@ -13,6 +13,7 @@ More sections (posts, comments, reports ...) are added here as they are built: o
 $adminItems = [
     ['page' => 'admin',       'text' => 'Dashboard',  'icon' => 'grid'],
     ['page' => 'admin-users', 'text' => 'Users',      'icon' => 'user'],
+    ['page' => 'admin-posts', 'text' => 'Posts',      'icon' => 'image'],
     ['page' => 'admin-site',  'text' => 'Site texts', 'icon' => 'pencil'],
 ];
 ?>

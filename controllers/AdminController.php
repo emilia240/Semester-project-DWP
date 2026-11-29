@@ -8,10 +8,12 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
   site    edit the site description, the rules and the contact information (GET shows the form, POST saves it)
   users   the list of all users, 12 on a page, with a search
   user    ONE user: his details and the buttons ban for 7 days, block for good and unban (GET shows, POST does it)
+  posts   the list of all published posts, 12 on a page, with a search
 */
 class AdminController extends BaseController
 {
     private const USERS_PER_PAGE = 12;     // The same page size as Explore.
+    private const POSTS_PER_PAGE = 12;     // The same page size again, for the posts.
     private const MAX_PAGE       = 9999;   // Limits the OFFSET used by a page number from the address.
     private const MAX_SEARCH     = 50;     // The most characters a search may have.
     private const BAN_DAYS       = 7;      // "Ban" lasts 7 days. "Block" has no end.
@@ -269,6 +271,70 @@ class AdminController extends BaseController
             'error'         => $error,
             'confirmAction' => $confirmAction,
         ]);
+    }
+
+    // =================================================================
+    //   Posts: every published post, 12 on a page, with a search
+    //   (the same pages as the users: we ask for ONE MORE post than we show; if it exists there is a next page)
+    // =================================================================
+    public function posts(): void
+    {
+        // The page number and the search words come from the address, so they are checked first.
+        $pg     = $this->readPage();
+        $search = $this->readSearch();
+
+        $perPage = self::POSTS_PER_PAGE;
+        $offset  = ($pg - 1) * $perPage;
+
+        // Ask for one more post than we show. If it comes, there is a next page.
+        $admin   = new AdminModel($this->db);
+        $rows    = $admin->listPosts($perPage + 1, $offset, $search);
+        $hasNext = count($rows) > $perPage;
+        // array_slice keeps only the posts we show. The extra one (only used to find out about the next page) is dropped.
+        $rows    = array_slice($rows, 0, $perPage);
+
+        // Do not offer a Next link that would lead back to the same maximum page.
+        $atPageLimit = false;
+        if ($pg === self::MAX_PAGE && $hasNext) {
+            $atPageLimit = true;
+        }
+
+        // The short date text for the table, like 24 Nov 2026.
+        $shown = [];
+        foreach ($rows as $onePost) {
+            $onePost['PublishedText'] = date('j M Y', strtotime($onePost['UploadedAt']));
+            $shown[] = $onePost;
+        }
+
+        $this->render('admin/posts', [
+            'title'       => 'Admin: posts',
+            'rows'        => $shown,
+            'pg'          => $pg,
+            'hasNext'     => $hasNext,
+            'atPageLimit' => $atPageLimit,
+            'search'      => $search,
+        ]);
+    }
+
+    // Read ?pg=... from the address. It is user input, so it is checked. Anything wrong quietly becomes page 1.
+    // (users() has the same steps written out inside it. It was not changed, because it works.)
+    private function readPage(): int
+    {
+        $pg = 1;
+        // ?? '1' means: when there is no pg in the address, use the text '1'.
+        $pgFromAddress = $_GET['pg'] ?? '1';
+        // ctype_digit is true when the text has digits only. A text longer than 4 characters is too big.
+        if (is_string($pgFromAddress) && ctype_digit($pgFromAddress) && strlen($pgFromAddress) <= 4) {
+            // (int) turns the text "3" into the number 3.
+            $pg = (int)$pgFromAddress;
+        }
+        if ($pg < 1) {
+            $pg = 1;
+        }
+        if ($pg > self::MAX_PAGE) {
+            $pg = self::MAX_PAGE;
+        }
+        return $pg;
     }
 
     // Read ?q=... from the address. It is user input, so it is checked. Anything wrong quietly becomes "" (no search).
