@@ -3,6 +3,7 @@
 AdminModel contains the database queries for the admin area.
 Step 1: the numbers on the dashboard. They are all counts (SELECT COUNT(*)).
 Step 4: the list of all users.
+Step 6: one user, and the ban / block / unban actions.
 */
 class AdminModel
 {
@@ -88,6 +89,54 @@ class AdminModel
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
+    }
+
+    /*
+    ONE user for the admin "Manage" page (the same columns as the list, found by id), or null when there is no such user.
+    The password hash is NOT selected. BannedNow = 1 or 0 uses the same ban rule as the list and the dashboard.
+    */
+    public function findUser(int $userId): ?array
+    {
+        $sql = 'SELECT u.UserID, u.Username, u.FirstName, u.LastName, u.AvatarFile, u.Email, u.CreatedAt, u.EmailVerifiedAt, u.BannedUntil, r.RoleName,
+                       (u.IsBanned = 1 AND (u.BannedUntil IS NULL OR u.BannedUntil > NOW())) AS BannedNow
+                FROM `User` u
+                LEFT JOIN `Role` r ON r.RoleID = u.RoleID
+                WHERE u.UserID = :id';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => $userId]);
+        $row = $stmt->fetch();
+
+        // fetch() gives false when nothing was found. We turn that into null.
+        if ($row === false) {
+            return null;
+        }
+        return $row;
+    }
+
+    // Ban for a number of days. The database counts from ITS clock (NOW()), so the end date is always right.
+    public function banForDays(int $userId, int $days): void
+    {
+        $sql  = 'UPDATE `User` SET `IsBanned` = 1, `BannedUntil` = DATE_ADD(NOW(), INTERVAL :days DAY) WHERE `UserID` = :id';
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindValue(':days', $days, PDO::PARAM_INT);
+        $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
+        $stmt->execute();
+    }
+
+    // Block for good: IsBanned = 1 and NO end date (NULL means "never ends").
+    public function blockForGood(int $userId): void
+    {
+        $sql  = 'UPDATE `User` SET `IsBanned` = 1, `BannedUntil` = NULL WHERE `UserID` = :id';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => $userId]);
+    }
+
+    // Lift a ban or a block: IsBanned back to 0 and the end date cleared.
+    public function unban(int $userId): void
+    {
+        $sql  = 'UPDATE `User` SET `IsBanned` = 0, `BannedUntil` = NULL WHERE `UserID` = :id';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => $userId]);
     }
 
     // Runs one COUNT query and gives back the number. (int) turns the text from the database into a whole number.

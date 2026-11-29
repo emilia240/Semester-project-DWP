@@ -57,6 +57,7 @@ $routes = [
     'admin'       => ['AdminController', 'index', 'admin'],
     'admin-site'  => ['AdminController', 'site', 'admin'],                   // GET shows the form, POST saves the site texts
     'admin-users' => ['AdminController', 'users', 'admin'],                  // the list of all users
+    'admin-user'  => ['AdminController', 'user', 'admin'],                   // one user: GET shows him, POST bans / blocks / unbans
 ];
 
 // ?page= is user input. We only use it as a KEY to look up in our own table, never as a file name.

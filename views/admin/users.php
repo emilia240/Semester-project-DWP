@@ -50,6 +50,7 @@ $search (the typed words, "" = no search). Everything from the database goes thr
                     <th scope="col">Role</th>
                     <th scope="col">Confirmed</th>
                     <th scope="col">Joined</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
                 </tr>
             </thead>
             <tbody>
@@ -60,7 +61,8 @@ $search (the typed words, "" = no search). Everything from the database goes thr
                             <div class="flex items-center gap-3">
                                 <?= avatar($row, 36) ?>
                                 <div>
-                                    <p class="font-bold"><?= e($row['Username']) ?></p>
+                                    <?php // The username opens the Manage page of this user. ?>
+                                    <p class="font-bold"><a href="<?= e(url('admin-user', ['id' => $row['UserID']])) ?>" class="hover:underline"><?= e($row['Username']) ?></a></p>
                                     <p class="text-sm font-normal opacity-80"><?= e($row['FirstName'] . ' ' . $row['LastName']) ?></p>
                                 </div>
                             </div>
@@ -77,6 +79,13 @@ $search (the typed words, "" = no search). Everything from the database goes thr
                         <td><?= e($row['RoleName']) ?></td>
                         <td><?= e($row['ConfirmedText']) ?></td>
                         <td class="whitespace-nowrap"><?= e($row['JoinedText']) ?></td>
+                        <td class="text-right">
+                            <?php // Your own row says "This is you". You can still open the page, but it has no buttons. ?>
+                            <?php if ((int)$row['UserID'] === (int)$user['UserID']): ?>
+                                <span class="badge badge-ghost whitespace-nowrap">This is you</span>
+                            <?php endif; ?>
+                            <a href="<?= e(url('admin-user', ['id' => $row['UserID']])) ?>" class="btn btn-sm rounded-full" aria-label="Manage <?= e($row['Username']) ?>">Manage</a>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

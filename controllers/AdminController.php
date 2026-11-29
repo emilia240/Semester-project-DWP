@@ -6,13 +6,15 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
 
   index   the dashboard: the numbers of the site at a glance
   site    edit the site description, the rules and the contact information (GET shows the form, POST saves it)
-  users   the list of all users, 12 on a page, with a search (only looking for now; ban and block come in the next step)
+  users   the list of all users, 12 on a page, with a search
+  user    ONE user: his details and the buttons ban for 7 days, block for good and unban (GET shows, POST does it)
 */
 class AdminController extends BaseController
 {
     private const USERS_PER_PAGE = 12;     // The same page size as Explore.
     private const MAX_PAGE       = 9999;   // Limits the OFFSET used by a page number from the address.
     private const MAX_SEARCH     = 50;     // The most characters a search may have.
+    private const BAN_DAYS       = 7;      // "Ban" lasts 7 days. "Block" has no end.
 
     public function index(): void
     {
@@ -167,6 +169,105 @@ class AdminController extends BaseController
             'hasNext'     => $hasNext,
             'atPageLimit' => $atPageLimit,
             'search'      => $search,
+        ]);
+    }
+
+    // =================================================================
+    //   One user: details and the buttons ban / block / unban
+    //   The steps follow the FigJam flow "Users": the page, the check "not yourself", Are you sure? (in the view), save, show a message.
+    // =================================================================
+    public function user(): void
+    {
+        // Step 1: read the id from the address. It must be a whole number, and the user must exist.
+        $userId = 0;
+        // ?? '' means: when there is no id in the address, use an empty text.
+        $idFromAddress = $_GET['id'] ?? '';
+        // ctype_digit is true when the text has digits only. A text longer than 9 characters is too big for an id.
+        if (is_string($idFromAddress) && ctype_digit($idFromAddress) && strlen($idFromAddress) <= 9) {
+            // (int) turns the text "3" into the number 3.
+            $userId = (int)$idFromAddress;
+        }
+
+        $admin  = new AdminModel($this->db);
+        $target = $admin->findUser($userId);
+        if ($target === null) {
+            $this->notFound();
+            return;
+        }
+
+        // Step 2: is this me? An admin can NEVER ban or block himself, so he can never lock himself out.
+        // (int) makes both ids whole numbers, so === compares them correctly.
+        $isMe = false;
+        if ((int)$target['UserID'] === (int)$this->user['UserID']) {
+            $isMe = true;
+        }
+
+        $error = '';
+
+        if (is_post()) {
+            // The check "not yourself" comes FIRST, before anything else. The buttons are also hidden in the view, but the server decides.
+            if ($isMe) {
+                $error = 'You cannot do this to yourself.';
+            } elseif (!csrf_check()) {
+                // Is the form really from our own page? (CSRF token)
+                $error = 'The form expired. Please try again.';
+            } else {
+                $action = post_str('action');
+
+                // Which buttons make sense for this user right now? The same rules as the view, checked again here.
+                $isBanned  = ((int)$target['BannedNow'] === 1);
+                $isBlocked = ($isBanned && $target['BannedUntil'] === null);
+
+                if ($action === 'ban' && !$isBanned) {
+                    $admin->banForDays((int)$target['UserID'], self::BAN_DAYS);
+                    flash_set('success', '@' . $target['Username'] . ' is banned for ' . self::BAN_DAYS . ' days.');
+                    redirect_to(url('admin-user', ['id' => $target['UserID']]));
+                } elseif ($action === 'block' && !$isBlocked) {
+                    $admin->blockForGood((int)$target['UserID']);
+                    flash_set('success', '@' . $target['Username'] . ' is blocked for good.');
+                    redirect_to(url('admin-user', ['id' => $target['UserID']]));
+                } elseif ($action === 'unban' && $isBanned) {
+                    $admin->unban((int)$target['UserID']);
+                    flash_set('success', '@' . $target['Username'] . ' can log in again.');
+                    redirect_to(url('admin-user', ['id' => $target['UserID']]));
+                } else {
+                    // An unknown action, or one that does not fit (for example "ban" for someone who is already banned).
+                    $error = 'That did not work. The page may be old: look at the status and try again.';
+                }
+            }
+        }
+
+        // Without JavaScript, an action link opens this page again and asks for confirmation.
+        $confirmAction = '';
+        if (!is_post() && isset($_GET['confirm'])) {
+            $requestedAction = $_GET['confirm'];
+            // Only our three action names may be shown in the confirmation form.
+            if (is_string($requestedAction) && in_array($requestedAction, ['ban', 'block', 'unban'], true)) {
+                $confirmAction = $requestedAction;
+            } else {
+                $error = 'That action is not available.';
+            }
+        }
+
+        // The status text, like on the list: blocked for good, banned until a date, or active.
+        $statusText = 'Active';
+        if ((int)$target['BannedNow'] === 1) {
+            if ($target['BannedUntil'] === null) {
+                $statusText = 'Blocked for good';
+            } else {
+                $statusText = 'Banned until ' . date('j M Y H:i', strtotime($target['BannedUntil']));
+            }
+        }
+
+        $this->render('admin/user', [
+            'title'         => 'Admin: ' . $target['Username'],
+            'target'        => $target,
+            'isMe'          => $isMe,
+            'statusText'    => $statusText,
+            'joined'        => date('j M Y', strtotime($target['CreatedAt'])),
+            'banDays'       => self::BAN_DAYS,
+            'error'         => $error,
+            'confirmAction' => $confirmAction,
         ]);
     }
 
