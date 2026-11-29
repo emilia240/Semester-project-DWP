@@ -8,7 +8,7 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
   site    edit the site description, the rules and the contact information (GET shows the form, POST saves it)
   users   the list of all users, 12 on a page, with a search
   user    ONE user: his details and the buttons ban for 7 days, block for good and unban (GET shows, POST does it)
-  posts   the list of all published posts, 12 on a page, with a search
+  posts   the list of all published posts, 12 on a page, with a search, and the button delete (GET shows, POST deletes)
 */
 class AdminController extends BaseController
 {
@@ -274,8 +274,10 @@ class AdminController extends BaseController
     }
 
     // =================================================================
-    //   Posts: every published post, 12 on a page, with a search
-    //   (the same pages as the users: we ask for ONE MORE post than we show; if it exists there is a next page)
+    //   Posts: every published post, 12 on a page, with a search and a Delete button
+    //   GET shows the list. POST deletes ONE post and comes back to the same page of the list.
+    //   Deleting uses PostModel::delete() (the same code the maker's own Delete button uses): it returns the picture file names,
+    //   and we delete the files AFTER the database rows are gone, so a post never points at a missing picture.
     // =================================================================
     public function posts(): void
     {
@@ -283,11 +285,55 @@ class AdminController extends BaseController
         $pg     = $this->readPage();
         $search = $this->readSearch();
 
+        // The address of THIS list page, with the same search words and page number. The delete forms send to it,
+        // so after a delete the admin is back on the same page and not on page 1.
+        $listParams = [];
+        if ($search !== '') {
+            $listParams['q'] = $search;
+        }
+        if ($pg > 1) {
+            $listParams['pg'] = $pg;
+        }
+
+        $admin = new AdminModel($this->db);
+
+        if (is_post()) {
+            if (!csrf_check()) {
+                // Is the form really from our own page? (CSRF token)
+                flash_set('error', 'The form expired. Please try again.');
+            } else {
+                // The id of the post comes from the form, so it is checked: digits only, and not too long for an id.
+                $postId = 0;
+                $idFromForm = post_str('id');
+                // && means "and also".
+                if (ctype_digit($idFromForm) && strlen($idFromForm) <= 9) {
+                    // (int) turns the text "3" into the number 3.
+                    $postId = (int)$idFromForm;
+                }
+
+                $target = $admin->findPost($postId);
+                if ($target === null) {
+                    // For example the maker deleted the post a second ago, or this page was old.
+                    flash_set('error', 'That post no longer exists.');
+                } else {
+                    // 1) The database rows go first (in a transaction). We get the picture file names back.
+                    $posts = new PostModel($this->db);
+                    $files = $posts->delete($postId);
+                    // 2) Only now the picture files are deleted from the disk.
+                    $uploader = new ImageUploader(ROOT_PATH . '/uploads');
+                    $uploader->deleteMany($files);
+
+                    flash_set('success', 'The post “' . $target['PostTitle'] . '” by @' . $target['Username'] . ' was deleted.');
+                }
+            }
+            // Post, Redirect, Get: show the list again, so a refresh of the browser cannot send the delete a second time.
+            redirect_to(url('admin-posts', $listParams));
+        }
+
         $perPage = self::POSTS_PER_PAGE;
         $offset  = ($pg - 1) * $perPage;
 
         // Ask for one more post than we show. If it comes, there is a next page.
-        $admin   = new AdminModel($this->db);
         $rows    = $admin->listPosts($perPage + 1, $offset, $search);
         $hasNext = count($rows) > $perPage;
         // array_slice keeps only the posts we show. The extra one (only used to find out about the next page) is dropped.
@@ -313,6 +359,7 @@ class AdminController extends BaseController
             'hasNext'     => $hasNext,
             'atPageLimit' => $atPageLimit,
             'search'      => $search,
+            'listParams'  => $listParams,
         ]);
     }
 

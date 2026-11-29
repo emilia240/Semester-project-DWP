@@ -1,8 +1,11 @@
 <?php
 /*
-Admin area: the list of published posts, 12 on a page, with a search (inside the admin layout).
+Admin area: the list of published posts, 12 on a page, with a search and a Delete button on every row (inside the admin layout).
 Needs: $user (an admin), $rows (one entry per post, with PublishedText ready), $pg (the page number), $hasNext (is there a next page?), $atPageLimit,
-$search (the typed words, "" = no search). Everything from the database goes through e().
+$search (the typed words, "" = no search) and $listParams (the address parts of this page: q and pg, used by the delete forms).
+Everything from the database goes through e().
+Each Delete link has a small hidden form. data-confirm opens the "Are you sure?" window (assets/js/app.js) and sends that form after "Yes".
+Without JavaScript the link opens the normal confirmation page of the post instead.
 */
 ?>
 <?php partial('admin_open', ['adminActive' => 'admin-posts']); ?>
@@ -41,13 +44,14 @@ $search (the typed words, "" = no search). Everything from the database goes thr
     <?php // Only this box scrolls sideways on a small screen, not the whole page. tabindex="0" lets a keyboard user scroll it. ?>
     <div class="tbh-card overflow-x-auto" tabindex="0" role="region" aria-label="All published posts">
         <table class="table">
-            <caption class="sr-only">All published posts with the maker and the publish date</caption>
+            <caption class="sr-only">All published posts with the maker, the publish date and the Delete button</caption>
             <thead>
                 <tr>
                     <th scope="col">Post</th>
                     <?php // On a phone the maker and the date are shown under the title instead (sm:table-cell = a normal cell from the small size up). ?>
                     <th scope="col" class="hidden sm:table-cell">Maker</th>
                     <th scope="col" class="hidden sm:table-cell">Published</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
                 </tr>
             </thead>
             <tbody>
@@ -72,6 +76,14 @@ $search (the typed words, "" = no search). Everything from the database goes thr
                         <?php // The username opens the Manage page of this user, so the admin can ban him from here. ?>
                         <td class="hidden sm:table-cell"><a href="<?= e(url('admin-user', ['id' => $row['UserID']])) ?>" class="hover:underline">@<?= e($row['Username']) ?></a></td>
                         <td class="hidden whitespace-nowrap sm:table-cell"><?= e($row['PublishedText']) ?></td>
+                        <td class="text-right">
+                            <?php // The id of this form is different on every row, because data-confirm-form finds the form by its id. ?>
+                            <form method="post" action="<?= e(url('admin-posts', $listParams)) ?>" id="form-delete-<?= (int)$row['PostID'] ?>" class="hidden">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="id" value="<?= (int)$row['PostID'] ?>">
+                            </form>
+                            <a href="<?= e(url('confirm-delete-post', ['id' => $row['PostID']])) ?>" class="btn btn-sm btn-error btn-outline rounded-full" aria-label="Delete <?= e($row['PostTitle']) ?>" data-confirm="Delete “<?= e($row['PostTitle']) ?>”?" data-confirm-text="The photos, the likes and the comments of this post are removed for good." data-confirm-form="form-delete-<?= (int)$row['PostID'] ?>"><?= icon('trash', 16) ?> Delete</a>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
@@ -93,7 +105,7 @@ $search (the typed words, "" = no search). Everything from the database goes thr
     <?php endif; ?>
 
     <?php elseif ($pg > 1): ?>
-        <?php // A page number that is too high: nothing on this page. ?>
+        <?php // A page number that is too high (or the last post of the last page was just deleted): nothing on this page. ?>
         <p class="text-lg opacity-80">There are no more posts on this page.</p>
         <p class="mt-4"><a href="<?= e(url('admin-posts', $pageParams)) ?>" class="btn rounded-full">Back to the first page</a></p>
     <?php elseif ($search !== ''): ?>

@@ -4,7 +4,8 @@ AdminModel contains the database queries for the admin area.
 Step 1: the numbers on the dashboard. They are all counts (SELECT COUNT(*)).
 Step 4: the list of all users.
 Step 6: one user, and the ban / block / unban actions.
-Step 7: the list of all published posts.
+Step 7: the list of all published posts, and finding one post.
+(Deleting a post is NOT here: PostModel::delete() already does it, and the admin uses that one.)
 */
 class AdminModel
 {
@@ -184,6 +185,24 @@ class AdminModel
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
+    }
+
+    // ONE post with its maker's username (for the message after a delete), or null when there is no such post.
+    public function findPost(int $postId): ?array
+    {
+        $sql = 'SELECT p.PostID, p.PostTitle, u.Username
+                FROM `Post` p
+                JOIN `User` u ON u.UserID = p.UserID
+                WHERE p.PostID = :id';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => $postId]);
+        $row = $stmt->fetch();
+
+        // fetch() gives false when nothing was found. We turn that into null.
+        if ($row === false) {
+            return null;
+        }
+        return $row;
     }
 
     // Runs one COUNT query and gives back the number. (int) turns the text from the database into a whole number.
