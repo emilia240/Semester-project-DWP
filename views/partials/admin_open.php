@@ -15,6 +15,7 @@ $adminItems = [
     ['page' => 'admin-users', 'text' => 'Users',      'icon' => 'user'],
     ['page' => 'admin-posts', 'text' => 'Posts',      'icon' => 'image'],
     ['page' => 'admin-comments', 'text' => 'Comments', 'icon' => 'comment'],
+    ['page' => 'admin-crafts', 'text' => 'Crafts',    'icon' => 'filter'],
     ['page' => 'admin-site',  'text' => 'Site texts', 'icon' => 'pencil'],
 ];
 ?>

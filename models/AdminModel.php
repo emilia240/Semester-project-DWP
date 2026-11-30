@@ -269,6 +269,28 @@ class AdminModel
         return $row;
     }
 
+    /*
+    All the crafts (the table Category) with the number of PUBLISHED posts in each, sorted by name. This is only a read, nothing is changed.
+    The list of crafts is fixed (29 rows made by the SQL script), so there is no page and no search.
+    LEFT JOIN keeps a craft that has no post at all (the count is then 0). With a normal JOIN that craft would disappear from the list.
+    The check "p.IsDraft = 0" is written in the ON part, not in a WHERE: a WHERE would remove the crafts without posts again.
+    COUNT(p.PostID) counts only the real posts. A craft without posts has NULL there and NULL is not counted.
+    A post with 3 crafts is counted once in each of its 3 crafts.
+    The SQL has no user input, so nothing can be injected.
+    */
+    public function listCrafts(): array
+    {
+        $sql = 'SELECT c.CategoryID, c.CategoryName, COUNT(p.PostID) AS PostCount
+                  FROM `Category` c
+                  LEFT JOIN `PostCategory` pc ON pc.CategoryID = c.CategoryID
+                  LEFT JOIN `Post` p ON p.PostID = pc.PostID AND p.IsDraft = 0
+                 GROUP BY c.CategoryID, c.CategoryName
+                 ORDER BY c.CategoryName';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     // Runs one COUNT query and gives back the number. (int) turns the text from the database into a whole number.
     private function countOf(string $sql): int
     {

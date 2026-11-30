@@ -10,6 +10,7 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
   user    ONE user: his details and the buttons ban for 7 days, block for good and unban (GET shows, POST does it)
   posts   the list of all published posts, 12 on a page, with a search, and the button delete (GET shows, POST deletes)
   comments  the list of all comments (replies too), 12 on a page, with a search, and the button delete (GET shows, POST deletes)
+  crafts  the list of the 29 crafts with the number of published posts in each (read only)
 */
 class AdminController extends BaseController
 {
@@ -458,6 +459,19 @@ class AdminController extends BaseController
             'search'      => $search,
             'listParams'  => $listParams,
         ]);
+    }
+
+    // =================================================================
+    //   Crafts: the fixed list of crafts with the number of published posts in each. Only a list: nothing can be changed here.
+    //   (The 29 crafts are made by the SQL script. Adding or renaming one is a change in SQL, a known limit.)
+    // =================================================================
+    public function crafts(): void
+    {
+        // The model reads the crafts and counts their posts. The controller only hands the list to the view.
+        $admin  = new AdminModel($this->db);
+        $crafts = $admin->listCrafts();
+
+        $this->render('admin/crafts', ['title' => 'Admin: crafts', 'crafts' => $crafts]);
     }
 
     // Read ?pg=... from the address. It is user input, so it is checked. Anything wrong quietly becomes page 1.

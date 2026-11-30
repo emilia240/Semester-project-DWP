@@ -60,6 +60,7 @@ $routes = [
     'admin-user'  => ['AdminController', 'user', 'admin'],                   // one user: GET shows him, POST bans / blocks / unbans
     'admin-posts' => ['AdminController', 'posts', 'admin'],                  // the list of all published posts: GET shows, POST deletes one
     'admin-comments' => ['AdminController', 'comments', 'admin'],             // the list of all comments: GET shows, POST deletes one
+    'admin-crafts' => ['AdminController', 'crafts', 'admin'],                 // the list of the crafts with their post numbers (read only)
 ];
 
 // ?page= is user input. We only use it as a KEY to look up in our own table, never as a file name.
