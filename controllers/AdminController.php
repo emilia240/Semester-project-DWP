@@ -9,7 +9,7 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
   users   the list of all users, 12 on a page, with a search
   user    ONE user: his details and the buttons ban for 7 days, block for good and unban (GET shows, POST does it)
   posts   the list of all published posts, 12 on a page, with a search, and the button delete (GET shows, POST deletes)
-  comments  the list of all comments (replies too), 12 on a page, with a search
+  comments  the list of all comments (replies too), 12 on a page, with a search, and the button delete (GET shows, POST deletes)
 */
 class AdminController extends BaseController
 {
@@ -366,8 +366,10 @@ class AdminController extends BaseController
     }
 
     // =================================================================
-    //   Comments: every comment (replies too), 12 on a page, with a search
-    //   (the same pages as the users and the posts: we ask for ONE MORE comment than we show; if it exists there is a next page)
+    //   Comments: every comment (replies too), 12 on a page, with a search and a Delete button
+    //   GET shows the list. POST deletes ONE comment and comes back to the same page of the list.
+    //   Deleting uses CommentModel::delete() (the same code the writer's own Delete button uses).
+    //   The database removes the replies, the likes, the reports and the notifications of that comment by itself (ON DELETE CASCADE).
     // =================================================================
     public function comments(): void
     {
@@ -375,11 +377,52 @@ class AdminController extends BaseController
         $pg     = $this->readPage();
         $search = $this->readSearch();
 
+        // The address of THIS list page, with the same search words and page number. The delete forms send to it,
+        // so after a delete the admin is back on the same page and not on page 1.
+        $listParams = [];
+        if ($search !== '') {
+            $listParams['q'] = $search;
+        }
+        if ($pg > 1) {
+            $listParams['pg'] = $pg;
+        }
+
+        $admin = new AdminModel($this->db);
+
+        if (is_post()) {
+            if (!csrf_check()) {
+                // Is the form really from our own page? (CSRF token)
+                flash_set('error', 'The form expired. Please try again.');
+            } else {
+                // The id of the comment comes from the form, so it is checked: digits only, and not too long for an id.
+                $commentId = 0;
+                $idFromForm = post_str('id');
+                // && means "and also".
+                if (ctype_digit($idFromForm) && strlen($idFromForm) <= 9) {
+                    // (int) turns the text "3" into the number 3.
+                    $commentId = (int)$idFromForm;
+                }
+
+                $target = $admin->findComment($commentId);
+                if ($target === null) {
+                    // For example the writer deleted the comment a second ago, or this page was old.
+                    flash_set('error', 'That comment no longer exists.');
+                } else {
+                    // One DELETE. The replies and everything that points to this comment go with it.
+                    $comments = new CommentModel($this->db);
+                    $comments->delete($commentId);
+
+                    flash_set('success', 'The comment by @' . $target['Username'] . ' was deleted, with its replies.');
+                }
+            }
+            // Post, Redirect, Get: show the list again, so a refresh of the browser cannot send the delete a second time.
+            redirect_to(url('admin-comments', $listParams));
+        }
+
         $perPage = self::COMMENTS_PER_PAGE;
         $offset  = ($pg - 1) * $perPage;
 
         // Ask for one more comment than we show. If it comes, there is a next page.
-        $admin   = new AdminModel($this->db);
         $rows    = $admin->listComments($perPage + 1, $offset, $search);
         $hasNext = count($rows) > $perPage;
         // array_slice keeps only the comments we show. The extra one (only used to find out about the next page) is dropped.
@@ -413,6 +456,7 @@ class AdminController extends BaseController
             'hasNext'     => $hasNext,
             'atPageLimit' => $atPageLimit,
             'search'      => $search,
+            'listParams'  => $listParams,
         ]);
     }
 

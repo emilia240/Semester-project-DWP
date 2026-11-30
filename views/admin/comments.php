@@ -1,15 +1,18 @@
 <?php
 /*
-Admin area: the list of all comments (replies too), 12 on a page, with a search (inside the admin layout).
+Admin area: the list of all comments (replies too), 12 on a page, with a search and a Delete button on every row (inside the admin layout).
 Needs: $user (an admin), $rows (one entry per comment, with ShortText and WrittenText ready), $pg (the page number), $hasNext (is there a next page?),
-$atPageLimit and $search (the typed words, "" = no search). Everything from the database goes through e().
+$atPageLimit, $search (the typed words, "" = no search) and $listParams (the address parts of this page: q and pg, used by the delete forms).
+Everything from the database goes through e().
+Each Delete link has a small hidden form. data-confirm opens the "Are you sure?" window (assets/js/app.js) and sends that form after "Yes".
+Without JavaScript the link opens the normal confirmation page of the comment instead.
 */
 ?>
 <?php partial('admin_open', ['adminActive' => 'admin-comments']); ?>
 
     <div>
         <h2 class="text-3xl font-semibold">Comments</h2>
-        <p class="mt-1 opacity-80">Page <?= (int)$pg ?>, the newest comments first. A reply is a comment too.</p>
+        <p class="mt-1 opacity-80">Page <?= (int)$pg ?>, the newest comments first. A reply is a comment too. When you delete a comment, its replies go with it.</p>
     </div>
 
     <?php // The search form is a GET form: the words travel in the address (?q=...), so the result can be bookmarked. ?>
@@ -41,7 +44,7 @@ $atPageLimit and $search (the typed words, "" = no search). Everything from the 
     <?php // Only this box scrolls sideways on a small screen, not the whole page. tabindex="0" lets a keyboard user scroll it. ?>
     <div class="tbh-card overflow-x-auto" tabindex="0" role="region" aria-label="All comments">
         <table class="table">
-            <caption class="sr-only">All comments with the writer, the post and the date</caption>
+            <caption class="sr-only">All comments with the writer, the post, the date and the Delete button</caption>
             <thead>
                 <tr>
                     <th scope="col">Comment</th>
@@ -49,6 +52,7 @@ $atPageLimit and $search (the typed words, "" = no search). Everything from the 
                     <th scope="col" class="hidden sm:table-cell">Writer</th>
                     <th scope="col" class="hidden sm:table-cell">On the post</th>
                     <th scope="col" class="hidden sm:table-cell">Written</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
                 </tr>
             </thead>
             <tbody>
@@ -68,6 +72,14 @@ $atPageLimit and $search (the typed words, "" = no search). Everything from the 
                         <?php // The post title opens the post, at the place where its comments are. ?>
                         <td class="hidden max-w-48 sm:table-cell"><a href="<?= e(url('post', ['id' => $row['PostID']])) ?>#comment-<?= (int)$row['CommentID'] ?>" class="wrap-anywhere hover:underline"><?= e($row['PostTitle']) ?></a></td>
                         <td class="hidden whitespace-nowrap sm:table-cell"><?= e($row['WrittenText']) ?></td>
+                        <td class="text-right">
+                            <?php // The id of this form is different on every row, because data-confirm-form finds the form by its id. ?>
+                            <form method="post" action="<?= e(url('admin-comments', $listParams)) ?>" id="form-delete-<?= (int)$row['CommentID'] ?>" class="hidden">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="id" value="<?= (int)$row['CommentID'] ?>">
+                            </form>
+                            <a href="<?= e(url('confirm-delete-comment', ['id' => $row['CommentID']])) ?>" class="btn btn-sm btn-error btn-outline rounded-full" aria-label="Delete the comment by <?= e($row['Username']) ?>" data-confirm="Delete this comment by @<?= e($row['Username']) ?>?" data-confirm-text="Any replies will be removed too. This cannot be undone." data-confirm-form="form-delete-<?= (int)$row['CommentID'] ?>"><?= icon('trash', 16) ?> Delete</a>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
@@ -89,7 +101,7 @@ $atPageLimit and $search (the typed words, "" = no search). Everything from the 
     <?php endif; ?>
 
     <?php elseif ($pg > 1): ?>
-        <?php // A page number that is too high: nothing on this page. ?>
+        <?php // A page number that is too high (or the last comment of the last page was just deleted): nothing on this page. ?>
         <p class="text-lg opacity-80">There are no more comments on this page.</p>
         <p class="mt-4"><a href="<?= e(url('admin-comments', $pageParams)) ?>" class="btn rounded-full">Back to the first page</a></p>
     <?php elseif ($search !== ''): ?>

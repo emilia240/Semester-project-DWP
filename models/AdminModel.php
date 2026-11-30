@@ -6,7 +6,8 @@ Step 4: the list of all users.
 Step 6: one user, and the ban / block / unban actions.
 Step 7: the list of all published posts, and finding one post.
 (Deleting a post is NOT here: PostModel::delete() already does it, and the admin uses that one.)
-Step 8: the list of all comments.
+Step 8: the list of all comments, and finding one comment.
+(Deleting a comment is NOT here either: CommentModel::delete() already does it.)
 */
 class AdminModel
 {
@@ -248,6 +249,24 @@ class AdminModel
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
+    }
+
+    // ONE comment with its writer's username (for the message after a delete), or null when there is no such comment.
+    public function findComment(int $commentId): ?array
+    {
+        $sql = 'SELECT c.CommentID, c.PostID, u.Username
+                FROM `Comment` c
+                JOIN `User` u ON u.UserID = c.UserID
+                WHERE c.CommentID = :id';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => $commentId]);
+        $row = $stmt->fetch();
+
+        // fetch() gives false when nothing was found. We turn that into null.
+        if ($row === false) {
+            return null;
+        }
+        return $row;
     }
 
     // Runs one COUNT query and gives back the number. (int) turns the text from the database into a whole number.
