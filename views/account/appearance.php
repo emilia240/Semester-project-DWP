@@ -27,7 +27,7 @@ partial('settings_open', ['active' => 'appearance']);
     <div class="tbh-card space-y-8 p-6">
         <div>
             <h2 class="text-2xl font-semibold">Appearance</h2>
-            <p class="mt-1 opacity-80">How To Be Human looks and feels on this device.</p>
+            <p class="mt-1 opacity-80">How <?= e(site_name()) ?> looks and feels on this device.</p>
         </div>
 
         <div class="space-y-3">

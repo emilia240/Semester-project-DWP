@@ -121,7 +121,7 @@ Needs: $user (null = a visitor), $posts (the cards to show), $pg (the page numbe
                 <div class="tbh-card mt-4 p-6 text-center sm:p-10">
                     <p class="font-hand text-3xl text-accent">There is so much more</p>
                     <h2 class="mt-1 font-display text-3xl font-semibold">Want to see more?</h2>
-                    <p class="mx-auto mt-3 max-w-md opacity-80">Join To Be Human to keep scrolling, share your own work and follow the makers you like.</p>
+                    <p class="mx-auto mt-3 max-w-md opacity-80">Join <?= e(site_name()) ?> to keep scrolling, share your own work and follow the makers you like.</p>
                     <a href="<?= e(url('join')) ?>" class="btn btn-primary btn-lg mt-6 rounded-full">Sign up, it is free <?= icon('arrow', 20) ?></a>
                 </div>
             <?php endif; ?>

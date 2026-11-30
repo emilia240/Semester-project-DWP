@@ -369,12 +369,12 @@ function send_verification_email(string $to, string $username, string $rawToken)
 
     $link = BASE_URL . '/' . url('verify', ['token' => $rawToken]);
     $body = "Hi $username,\n\n"
-          . "Welcome to " . SITE_NAME . "! Please confirm your e-mail address by opening this link:\n\n"
+          . "Welcome to " . site_name() . "! Please confirm your e-mail address by opening this link:\n\n"
           . "$link\n\n"
           . "The link works for " . VERIFY_TOKEN_HOURS . " hours.\n"
           . "If you did not sign up, just ignore this e-mail - nothing will happen.\n";
 
-    return send_mail($to, 'Confirm your e-mail for ' . SITE_NAME, $body);
+    return send_mail($to, 'Confirm your e-mail for ' . site_name(), $body);
 }
 
 // The e-mail sent by "Forgot password" (AuthController::forgot). The link opens the reset page.
@@ -384,13 +384,13 @@ function send_reset_email(string $to, string $username, string $rawToken): bool
 
     $link = BASE_URL . '/' . url('reset', ['token' => $rawToken]);
     $body = "Hi $username,\n\n"
-          . "Someone (hopefully you) asked to reset the password of your " . SITE_NAME . " account.\n"
+          . "Someone (hopefully you) asked to reset the password of your " . site_name() . " account.\n"
           . "Open this link to choose a new password:\n\n"
           . "$link\n\n"
           . "The link works for " . RESET_TOKEN_HOURS . " hour(s) and only once.\n"
           . "If this was not you, ignore this e-mail - your password stays exactly as it is.\n";
 
-    return send_mail($to, 'Reset your password for ' . SITE_NAME, $body);
+    return send_mail($to, 'Reset your password for ' . site_name(), $body);
 }
 
 // A heads-up after the password was changed. If it was NOT the owner, they find out at once.
@@ -399,11 +399,11 @@ function send_password_changed_email(string $to, string $username): bool
     require_once __DIR__ . '/mailer.php';
 
     $body = "Hi $username,\n\n"
-          . "The password of your " . SITE_NAME . " account was just changed.\n"
+          . "The password of your " . site_name() . " account was just changed.\n"
           . "If that was you, nothing more to do.\n"
           . "If it was NOT you, reset your password right away: " . BASE_URL . '/' . url('forgot') . "\n";
 
-    return send_mail($to, 'Your password was changed - ' . SITE_NAME, $body);
+    return send_mail($to, 'Your password was changed - ' . site_name(), $body);
 }
 
 // Fake bcrypt hash. When a login fails because the e-mail does not exist, we still run password_verify

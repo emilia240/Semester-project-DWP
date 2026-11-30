@@ -121,7 +121,7 @@ partial('settings_open', ['active' => 'account']);
                 <span id="delete-password-hint" class="mt-1 block text-sm opacity-80">We ask for it so nobody at an unlocked computer can delete your account.</span>
             </label>
             <?php // data-confirm opens the "Are you sure?" window (assets/js/app.js). Without JavaScript the button simply sends the form. ?>
-            <button type="submit" class="btn btn-error btn-outline mt-4 rounded-full" data-confirm="Delete your account?" data-confirm-text="Everything you made on To Be Human will be removed. This cannot be undone." data-confirm-form="delete-account-form"><?= icon('trash', 16) ?> Delete my account</button>
+            <button type="submit" class="btn btn-error btn-outline mt-4 rounded-full" data-confirm="Delete your account?" data-confirm-text="Everything you made on <?= e(site_name()) ?> will be removed. This cannot be undone." data-confirm-form="delete-account-form"><?= icon('trash', 16) ?> Delete my account</button>
         </form>
     <?php endif; ?>
 <?php partial('settings_close'); ?>

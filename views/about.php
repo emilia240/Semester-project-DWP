@@ -6,7 +6,7 @@ All texts are written by the admin, so every one goes through e(). The rules kee
 ?>
 <section class="mx-auto max-w-3xl px-4 pb-16 pt-12 sm:px-8">
     <p class="font-hand text-4xl text-accent">About us</p>
-    <h1 class="mt-1 text-5xl font-semibold">About To Be Human</h1>
+    <h1 class="mt-1 text-5xl font-semibold">About <?= e(site_name()) ?></h1>
     <p class="mt-6 text-lg leading-relaxed opacity-90"><?= e($description) ?></p>
 
     <h2 class="mt-12 text-3xl font-semibold" id="rules">Rules and regulations</h2>

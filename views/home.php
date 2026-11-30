@@ -262,7 +262,7 @@ $hasAside = !empty($coolest);
                     <div class="tbh-card mt-4 p-6 text-center sm:p-10">
                         <p class="font-hand text-3xl text-accent">There is so much more</p>
                         <h3 class="mt-1 font-display text-3xl font-semibold">Want to see more?</h3>
-                        <p class="mx-auto mt-3 max-w-md opacity-80">Join To Be Human to keep scrolling, share your own work and follow the makers you like.</p>
+                        <p class="mx-auto mt-3 max-w-md opacity-80">Join <?= e(site_name()) ?> to keep scrolling, share your own work and follow the makers you like.</p>
                         <a href="<?= e(url('join')) ?>" class="btn btn-primary btn-lg mt-6 rounded-full">Sign up, it is free <?= icon('arrow', 20) ?></a>
                     </div>
                 <?php endif; ?>
@@ -314,7 +314,7 @@ $hasAside = !empty($coolest);
             <div class="min-w-0">
                 <p class="font-hand text-3xl text-accent">About the platform</p>
                 <h2 id="about-h" class="mt-2 text-4xl font-semibold leading-tight sm:text-5xl">We built this because a feed of generated images is not a community.</h2>
-                <p class="mt-6 max-w-xl text-lg leading-relaxed opacity-90">To Be Human is for people who make things: illustrators, painters, sewists, crocheters, knotters, folders, potters. One rule holds the whole place up: the work you post has to be yours, made by you, without generative tools.</p>
+                <p class="mt-6 max-w-xl text-lg leading-relaxed opacity-90"><?= e(site_name()) ?> is for people who make things: illustrators, painters, sewists, crocheters, knotters, folders, potters. One rule holds the whole place up: the work you post has to be yours, made by you, without generative tools.</p>
                 <p class="mt-4 max-w-xl text-lg leading-relaxed opacity-90">That rule is why beginners post their first crooked hoop here, and why makers who teach technique can be certain their audience is real.</p>
             </div>
             <ul class="min-w-0 space-y-4 self-center">

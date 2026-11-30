@@ -93,7 +93,7 @@ class OnboardingController extends BaseController
                 $errors['agree'] = 'Please tick the box to join.';
             } elseif ($rules !== null) {
                 (new UserModel($this->db))->acceptGuidelines((int)$this->user['UserID']);
-                flash_set('success', 'Welcome to To Be Human, ' . $this->user['Username'] . '! You are all set.');
+                flash_set('success', 'Welcome to ' . site_name() . ', ' . $this->user['Username'] . '! You are all set.');
                 redirect_to(url('home'));
             }
         }
