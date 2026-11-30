@@ -11,13 +11,16 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
   posts   the list of all published posts, 12 on a page, with a search, and the button delete (GET shows, POST deletes)
   comments  the list of all comments (replies too), 12 on a page, with a search, and the button delete (GET shows, POST deletes)
   crafts  the list of the 29 crafts with the number of published posts in each (read only)
-  styling  choose the look (main colour) of the whole site from a fixed list (GET shows the form, POST saves)
+  styling  choose the look (main colour) and the name of the whole site (GET shows the form, POST saves)
+  reports  the open reports of the members, the oldest first, 12 on a page (the list)
+  report   ONE open report with the reported post or comment (GET shows it)
 */
 class AdminController extends BaseController
 {
     private const USERS_PER_PAGE = 12;     // The same page size as Explore.
     private const POSTS_PER_PAGE = 12;     // The same page size again, for the posts.
     private const COMMENTS_PER_PAGE = 12;  // And again for the comments.
+    private const REPORTS_PER_PAGE = 12;   // And again for the reports.
     private const MAX_PAGE       = 9999;   // Limits the OFFSET used by a page number from the address.
     private const MAX_SEARCH     = 50;     // The most characters a search may have.
     private const BAN_DAYS       = 7;      // "Ban" lasts 7 days. "Block" has no end.
@@ -461,6 +464,96 @@ class AdminController extends BaseController
             'search'      => $search,
             'listParams'  => $listParams,
         ]);
+    }
+
+    // =================================================================
+    //   Reports: the open reports of the members, the oldest first, 12 on a page.
+    //   A report is about ONE post, ONE comment or ONE profile. The admin opens a report to read it (see report() below).
+    // =================================================================
+    public function reports(): void
+    {
+        // The page number comes from the address, so it is checked first (readPage gives 1 when it is wrong).
+        $pg      = $this->readPage();
+        $perPage = self::REPORTS_PER_PAGE;
+        $offset  = ($pg - 1) * $perPage;
+
+        $admin = new AdminModel($this->db);
+
+        // Ask for one more report than we show. If it comes, there is a next page.
+        $rows    = $admin->listOpenReports($perPage + 1, $offset);
+        $hasNext = count($rows) > $perPage;
+        // array_slice keeps only the reports we show. The extra one (only used to find out about the next page) is dropped.
+        $rows    = array_slice($rows, 0, $perPage);
+
+        // Do not offer a Next link that would lead back to the same maximum page.
+        $atPageLimit = false;
+        if ($pg === self::MAX_PAGE && $hasNext) {
+            $atPageLimit = true;
+        }
+
+        // The texts for the table: what kind of thing it is, a short text of it, a link to it, the date and a short reason.
+        $shown = [];
+        foreach ($rows as $oneReport) {
+            $oneReport['ReportedText'] = date('j M Y', strtotime($oneReport['CreatedAt']));
+            $oneReport['ShortReason']  = $this->shorten($oneReport['Reason'], 100);
+
+            if ($oneReport['PostID'] !== null) {
+                $oneReport['Kind']      = 'Post';
+                $oneReport['ThingText'] = $oneReport['PostTitle'];
+            } elseif ($oneReport['CommentID'] !== null) {
+                $oneReport['Kind']      = 'Comment';
+                $oneReport['ThingText'] = $this->shorten($oneReport['CommentText'], 100);
+            } else {
+                $oneReport['Kind']      = 'Profile';
+                $oneReport['ThingText'] = '@' . $oneReport['MakerName'];
+            }
+
+            $shown[] = $oneReport;
+        }
+
+        $this->render('admin/reports', [
+            'title'       => 'Admin: reports',
+            'rows'        => $shown,
+            'pg'          => $pg,
+            'hasNext'     => $hasNext,
+            'atPageLimit' => $atPageLimit,
+        ]);
+    }
+
+    // ONE open report. GET shows it: the reason, who reported it and the post, comment or profile it is about.
+    public function report(): void
+    {
+        // The id comes from the address, so it is checked: digits only, and not too long for an id.
+        $reportId   = 0;
+        $idFromAddr = $_GET['id'] ?? '';
+        // ?? '' means: when there is no id in the address, use an empty text. is_string: it could also be a list (?id[]=1).
+        if (is_string($idFromAddr) && ctype_digit($idFromAddr) && strlen($idFromAddr) <= 9) {
+            // (int) turns the text "3" into the number 3.
+            $reportId = (int)$idFromAddr;
+        }
+
+        $admin  = new AdminModel($this->db);
+        $report = $admin->findOpenReport($reportId);
+
+        // Not found, or somebody closed it a moment ago: back to the list with a message.
+        if ($report === null) {
+            flash_set('error', 'That report no longer exists, or it was already handled.');
+            redirect_to(url('admin-reports'));
+        }
+
+        $this->render('admin/report', [
+            'title'  => 'Admin: report',
+            'report' => $report,
+        ]);
+    }
+
+    // The first characters of a text, with … at the end when it was cut. (mb_ = counts characters, not bytes, so æ, ø and å count as one each.)
+    private function shorten(string $text, int $max): string
+    {
+        if (mb_strlen($text) > $max) {
+            return mb_substr($text, 0, $max) . '…';
+        }
+        return $text;
     }
 
     // =================================================================

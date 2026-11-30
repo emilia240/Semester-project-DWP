@@ -61,6 +61,8 @@ $routes = [
     'admin-user'  => ['AdminController', 'user', 'admin'],                   // one user: GET shows him, POST bans / blocks / unbans
     'admin-posts' => ['AdminController', 'posts', 'admin'],                  // the list of all published posts: GET shows, POST deletes one
     'admin-comments' => ['AdminController', 'comments', 'admin'],             // the list of all comments: GET shows, POST deletes one
+    'admin-reports' => ['AdminController', 'reports', 'admin'],               // the list of the open reports
+    'admin-report' => ['AdminController', 'report', 'admin'],                 // one open report: GET shows it
     'admin-crafts' => ['AdminController', 'crafts', 'admin'],                 // the list of the crafts with their post numbers (read only)
     'admin-styling' => ['AdminController', 'styling', 'admin'],               // GET shows the looks, POST saves the chosen look
 ];

@@ -189,6 +189,70 @@ class AdminModel
         return $stmt->fetchAll();
     }
 
+    /*
+    The OPEN reports for ONE page of the admin list, the oldest first (the oldest report has waited longest).
+    A report points to exactly ONE thing: a post, a comment or a user (the database CHECK makes sure). The other two columns are empty (NULL).
+    So the thing and its maker are read with LEFT JOINs: a LEFT JOIN gives NULL when there is nothing to join, and the row is kept.
+    COALESCE gives the first value that is not NULL. Only one of pu, cu and ru is filled, so that one is the maker.
+    $limit and $offset work like in listPosts(). Closed reports are not listed (a "kept" report is closed, a removed post or comment takes its reports with it).
+    */
+    public function listOpenReports(int $limit, int $offset): array
+    {
+        $sql = 'SELECT r.ReportID, r.Reason, r.CreatedAt, r.PostID, r.CommentID, r.ReportedUserID,
+                       rep.Username AS ReporterName,
+                       p.PostTitle,
+                       c.CommentText, c.PostID AS CommentPostID,
+                       COALESCE(pu.UserID, cu.UserID, ru.UserID) AS MakerID,
+                       COALESCE(pu.Username, cu.Username, ru.Username) AS MakerName
+                FROM `Report` r
+                JOIN `User` rep ON rep.UserID = r.ReporterID
+                LEFT JOIN `Post` p ON p.PostID = r.PostID
+                LEFT JOIN `User` pu ON pu.UserID = p.UserID
+                LEFT JOIN `Comment` c ON c.CommentID = r.CommentID
+                LEFT JOIN `User` cu ON cu.UserID = c.UserID
+                LEFT JOIN `User` ru ON ru.UserID = r.ReportedUserID
+                WHERE r.Status = \'open\'
+                ORDER BY r.CreatedAt ASC, r.ReportID ASC
+                LIMIT :limit OFFSET :offset';
+        $stmt = $this->db->prepare($sql);
+        // LIMIT and OFFSET must be whole numbers, so they are bound as integers.
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    // ONE open report with everything the detail page needs (the thing, its maker with e-mail, the post a comment is under), or null
+    // when there is no such report or it is not open any more.
+    public function findOpenReport(int $reportId): ?array
+    {
+        $sql = 'SELECT r.ReportID, r.Reason, r.CreatedAt, r.PostID, r.CommentID, r.ReportedUserID,
+                       rep.UserID AS ReporterID, rep.Username AS ReporterName,
+                       p.PostTitle,
+                       c.CommentText, c.PostID AS CommentPostID, cp.PostTitle AS CommentPostTitle,
+                       COALESCE(pu.UserID, cu.UserID, ru.UserID) AS MakerID,
+                       COALESCE(pu.Username, cu.Username, ru.Username) AS MakerName,
+                       COALESCE(pu.Email, cu.Email, ru.Email) AS MakerEmail
+                FROM `Report` r
+                JOIN `User` rep ON rep.UserID = r.ReporterID
+                LEFT JOIN `Post` p ON p.PostID = r.PostID
+                LEFT JOIN `User` pu ON pu.UserID = p.UserID
+                LEFT JOIN `Comment` c ON c.CommentID = r.CommentID
+                LEFT JOIN `Post` cp ON cp.PostID = c.PostID
+                LEFT JOIN `User` cu ON cu.UserID = c.UserID
+                LEFT JOIN `User` ru ON ru.UserID = r.ReportedUserID
+                WHERE r.ReportID = :id AND r.Status = \'open\'';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => $reportId]);
+        $row = $stmt->fetch();
+
+        // fetch() gives false when nothing was found. We turn that into null.
+        if ($row === false) {
+            return null;
+        }
+        return $row;
+    }
+
     // ONE post with its maker's username (for the message after a delete), or null when there is no such post.
     public function findPost(int $postId): ?array
     {
