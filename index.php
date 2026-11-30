@@ -61,6 +61,7 @@ $routes = [
     'admin-posts' => ['AdminController', 'posts', 'admin'],                  // the list of all published posts: GET shows, POST deletes one
     'admin-comments' => ['AdminController', 'comments', 'admin'],             // the list of all comments: GET shows, POST deletes one
     'admin-crafts' => ['AdminController', 'crafts', 'admin'],                 // the list of the crafts with their post numbers (read only)
+    'admin-styling' => ['AdminController', 'styling', 'admin'],               // GET shows the looks, POST saves the chosen look
 ];
 
 // ?page= is user input. We only use it as a KEY to look up in our own table, never as a file name.

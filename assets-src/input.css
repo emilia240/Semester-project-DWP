@@ -103,6 +103,16 @@ html[data-theme="tobehuman-dark"][data-accent="blue"] { --color-primary: #8fb3dc
 html[data-theme="tobehuman"][data-accent="plum"]      { --color-primary: #7a3b69; --color-primary-content: #fff7fd; }
 html[data-theme="tobehuman-dark"][data-accent="plum"] { --color-primary: #d9a0cb; --color-primary-content: #2a0f24; }
 
+/*
+  The coloured circles on the admin Styling page. Each one has the SAME colour as the light-theme rule of its look above.
+  A class is used (not style="...") because the Content-Security-Policy forbids inline styles.
+*/
+.tbh-swatch { display: inline-block; width: 2rem; height: 2rem; flex-shrink: 0; border-radius: 999px; border: 1px solid var(--tbh-line); }
+.tbh-swatch-default { background-color: #a14a26; }
+.tbh-swatch-sage    { background-color: #3d6b45; }
+.tbh-swatch-blue    { background-color: #2f5d8a; }
+.tbh-swatch-plum    { background-color: #7a3b69; }
+
 /* self-hosted fonts (files in assets/fonts) */
 @font-face { font-family: "Fraunces Variable"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../fonts/fraunces-latin-wght-normal.woff2") format("woff2-variations"); }
 @font-face { font-family: "Fraunces Variable"; font-style: italic; font-weight: 100 900; font-display: swap; src: url("../fonts/fraunces-latin-wght-italic.woff2") format("woff2-variations"); }

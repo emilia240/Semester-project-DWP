@@ -11,6 +11,7 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
   posts   the list of all published posts, 12 on a page, with a search, and the button delete (GET shows, POST deletes)
   comments  the list of all comments (replies too), 12 on a page, with a search, and the button delete (GET shows, POST deletes)
   crafts  the list of the 29 crafts with the number of published posts in each (read only)
+  styling  choose the look (main colour) of the whole site from a fixed list (GET shows the form, POST saves)
 */
 class AdminController extends BaseController
 {
@@ -472,6 +473,62 @@ class AdminController extends BaseController
         $crafts = $admin->listCrafts();
 
         $this->render('admin/crafts', ['title' => 'Admin: crafts', 'crafts' => $crafts]);
+    }
+
+    // =================================================================
+    //   Styling: the admin chooses ONE look from a fixed list (the main colour of the whole site).
+    //   GET shows the form, POST saves the look. Only a name from SiteSettingModel::LOOKS is ever saved.
+    // =================================================================
+    public function styling(): void
+    {
+        $settings = new SiteSettingModel($this->db);
+
+        // No settings row = nothing to change. Say so and go back to the dashboard (the same as the site texts page).
+        if ($settings->get() === null) {
+            flash_set('error', 'The site settings are missing in the database.');
+            redirect_to(url('admin'));
+        }
+
+        $errors = [];
+
+        // The form starts with the look that is saved now.
+        $chosen = $settings->look();
+
+        if (is_post()) {
+            // Step 1: is the form really from our own page? (CSRF token)
+            if (!csrf_check()) {
+                $errors['form'] = 'The form expired. Please try again.';
+            } else {
+                // Step 2: read the word the admin chose. post_str() always gives a text and cuts spaces at the start and the end.
+                $chosen = post_str('look');
+
+                // Step 3: is it one of the names in the list? The form can be changed in the browser, so we check on the server.
+                // array_key_exists asks: is this word one of the names in the list? (:: means "from this class").
+                if (!array_key_exists($chosen, SiteSettingModel::LOOKS)) {
+                    $errors['look'] = 'Please choose one of the looks in the list.';
+                }
+
+                // Step 4: no errors = save, then go back to the form with a message (Post, Redirect, Get).
+                if (count($errors) === 0) {
+                    $settings->updateLook($chosen);
+                    $lookName = SiteSettingModel::LOOKS[$chosen];
+                    flash_set('success', 'The look was saved: ' . $lookName . '.');
+                    redirect_to(url('admin-styling'));
+                }
+            }
+        }
+
+        // After an error the form shows the look that is really saved (not the wrong word that was sent).
+        if (count($errors) > 0) {
+            $chosen = $settings->look();
+        }
+
+        $this->render('admin/styling', [
+            'title'  => 'Admin: styling',
+            'looks'  => SiteSettingModel::LOOKS,
+            'chosen' => $chosen,
+            'errors' => $errors,
+        ]);
     }
 
     // Read ?pg=... from the address. It is user input, so it is checked. Anything wrong quietly becomes page 1.

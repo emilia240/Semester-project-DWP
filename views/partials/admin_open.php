@@ -17,6 +17,7 @@ $adminItems = [
     ['page' => 'admin-comments', 'text' => 'Comments', 'icon' => 'comment'],
     ['page' => 'admin-crafts', 'text' => 'Crafts',    'icon' => 'filter'],
     ['page' => 'admin-site',  'text' => 'Site texts', 'icon' => 'pencil'],
+    ['page' => 'admin-styling', 'text' => 'Styling',  'icon' => 'sun'],
 ];
 ?>
 <section class="mx-auto max-w-[120rem] px-4 pb-16 pt-8 sm:px-16 md:px-24 lg:px-40">

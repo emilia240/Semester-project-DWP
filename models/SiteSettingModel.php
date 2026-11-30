@@ -52,6 +52,14 @@ class SiteSettingModel
         return (string)$text;
     }
 
+    // Save the look the admin chose. The controller has already checked that $look is one of the names in LOOKS.
+    public function updateLook(string $look): void
+    {
+        $stmt = $this->db->prepare('UPDATE `SiteSetting` SET AccentColour = :look WHERE SiteSettingID = 1');
+        $stmt->bindValue(':look', $look, PDO::PARAM_STR);
+        $stmt->execute();
+    }
+
     // The texts of the one settings row, or null when the row is missing.
     public function get(): ?array
     {
