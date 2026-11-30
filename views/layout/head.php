@@ -1,8 +1,15 @@
 <?php
 /* The top of every HTML page (up to and including <body>). Needs $title. */
+
+// The look the admin chose. 'default' needs no attribute: it is the original colours.
+$look = site_look();
+$lookAttribute = '';
+if ($look !== 'default') {
+    $lookAttribute = ' data-accent="' . e($look) . '"';
+}
 ?>
 <!doctype html>
-<html lang="en" data-theme="tobehuman">
+<html lang="en" data-theme="tobehuman"<?= $lookAttribute ?>>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

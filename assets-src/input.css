@@ -88,6 +88,21 @@
   --tbh-line: #9a9185;
 }
 
+/*
+  The admin's "looks" (Admin > Styling). The page puts data-accent="sage" (or "blue", "plum") on <html>, and these rules
+  change only the MAIN colour (buttons, links, the heart) and the colour of the text ON it. "default" has no rule: it is the terracotta above.
+  There are two rules per look, one for the light theme and one for the dark theme, because the dark theme needs a lighter colour.
+  Every pair was checked: text on the page background and the label on a button both have a contrast of at least 4.5 (WCAG AA).
+  The selector has two attributes, so it is stronger than the theme blocks above. No raw CSS from the admin ever reaches the page:
+  PHP only chooses a NAME from a fixed list (SiteSettingModel::LOOKS).
+*/
+html[data-theme="tobehuman"][data-accent="sage"]      { --color-primary: #3d6b45; --color-primary-content: #f4fbf3; }
+html[data-theme="tobehuman-dark"][data-accent="sage"] { --color-primary: #9cc79b; --color-primary-content: #12200f; }
+html[data-theme="tobehuman"][data-accent="blue"]      { --color-primary: #2f5d8a; --color-primary-content: #f5f9ff; }
+html[data-theme="tobehuman-dark"][data-accent="blue"] { --color-primary: #8fb3dc; --color-primary-content: #0b1826; }
+html[data-theme="tobehuman"][data-accent="plum"]      { --color-primary: #7a3b69; --color-primary-content: #fff7fd; }
+html[data-theme="tobehuman-dark"][data-accent="plum"] { --color-primary: #d9a0cb; --color-primary-content: #2a0f24; }
+
 /* self-hosted fonts (files in assets/fonts) */
 @font-face { font-family: "Fraunces Variable"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../fonts/fraunces-latin-wght-normal.woff2") format("woff2-variations"); }
 @font-face { font-family: "Fraunces Variable"; font-style: italic; font-weight: 100 900; font-display: swap; src: url("../fonts/fraunces-latin-wght-italic.woff2") format("woff2-variations"); }

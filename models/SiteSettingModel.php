@@ -5,11 +5,38 @@ There is ONE row (SiteSettingID = 1). Join step 3 and the About page use its tex
 */
 class SiteSettingModel
 {
+    // The looks the admin can choose from: the value saved in the database => the name the admin sees.
+    // The value is also the name in the CSS (data-accent="sage" in assets-src/input.css). 'default' is the original terracotta.
+    // This list is the ONLY place that decides which looks exist, so nothing else from the database can reach the page.
+    public const LOOKS = [
+        'default' => 'Terracotta',
+        'sage'    => 'Sage green',
+        'blue'    => 'Ink blue',
+        'plum'    => 'Plum',
+    ];
+
     private PDO $db;
 
     public function __construct(PDO $db)
     {
         $this->db = $db;
+    }
+
+    // The look that is saved now. If the row is missing, or the saved word is not in the list, we use 'default'.
+    public function look(): string
+    {
+        $stmt = $this->db->prepare('SELECT AccentColour FROM `SiteSetting` WHERE SiteSettingID = 1');
+        $stmt->execute();
+        $saved = $stmt->fetchColumn();
+        // fetchColumn() gives false when there is no row.
+        if ($saved === false) {
+            return 'default';
+        }
+        // array_key_exists asks: is this word one of the names in the LOOKS list? (self:: means "this class").
+        if (!array_key_exists($saved, self::LOOKS)) {
+            return 'default';
+        }
+        return $saved;
     }
 
     // A missing row is an error, not empty rules that somebody can agree to.

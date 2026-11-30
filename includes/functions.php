@@ -132,6 +132,29 @@ function current_user(): ?array
     return $user;
 }
 
+/*
+site_look() = the name of the look the admin chose (Admin > Styling), for example 'sage'. 'default' means the original colours.
+The top of every page (views/layout/head.php) uses it to put data-accent on <html>.
+static = remember the answer during this one page load, so we ask the database only once.
+The try / catch is on purpose: if this one small question fails, the page must still open with the normal colours.
+*/
+function site_look(): string
+{
+    global $db;
+    static $look = null;
+
+    if ($look === null) {
+        $look = 'default';
+        try {
+            $look = (new SiteSettingModel($db))->look();
+        } catch (PDOException $e) {
+            // The database did not answer. We keep 'default' and write the problem in the error log.
+            error_log('site_look: ' . $e->getMessage());
+        }
+    }
+    return $look;
+}
+
 // Is this user banned RIGHT NOW? (permanent: BannedUntil is NULL, temporary: date in the future)
 function is_banned(array $user): bool
 {
