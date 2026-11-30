@@ -1,8 +1,8 @@
 <?php
 /*
-Admin area: choose the look of the site (inside the admin layout).
+Admin area: choose the look and the name of the site (inside the admin layout).
 Needs: $user (an admin), $looks (name saved in the database => name shown, from SiteSettingModel::LOOKS),
-$chosen (the look that is saved now) and $errors (field name => message).
+$chosen (the look that is saved now), $nameInForm (the text for the site name field; not called $siteName, because head.php uses that name) and $errors (field name => message).
 Everything goes through e(). The coloured circles are made by CSS classes (tbh-swatch-...), not by style="" (the site forbids inline styles).
 */
 ?>
@@ -10,7 +10,7 @@ Everything goes through e(). The coloured circles are made by CSS classes (tbh-s
 
     <div>
         <h2 class="text-3xl font-semibold">Styling</h2>
-        <p class="mt-1 opacity-80">The main colour of the whole site: buttons, links and the heart. When you save, every page changes for everybody. Each look is readable in the light and in the dark theme.</p>
+        <p class="mt-1 opacity-80">The name and the main colour of the whole site. When you save, every page changes for everybody. Each look is readable in the light and in the dark theme.</p>
     </div>
 
     <div class="tbh-card p-6">
@@ -20,6 +20,13 @@ Everything goes through e(). The coloured circles are made by CSS classes (tbh-s
 
         <form method="post" action="<?= e(url('admin-styling')) ?>" class="space-y-6">
             <?= csrf_field() ?>
+
+            <label class="block">
+                <span class="mb-1 block font-bold">Site name</span>
+                <span class="mb-2 block text-sm opacity-80">Shown in the browser tab, the header, the footer and in e-mails. Up to 30 characters.</span>
+                <input type="text" class="input input-bordered w-full max-w-md <?= field_class($errors, 'site_name') ?>" name="site_name" value="<?= e($nameInForm) ?>" required maxlength="30"<?= field_attrs($errors, 'site_name') ?>>
+                <?= field_error($errors, 'site_name') ?>
+            </label>
 
             <?php // A fieldset with a legend tells a screen reader that these radio buttons belong together. ?>
             <fieldset>
@@ -44,7 +51,7 @@ Everything goes through e(). The coloured circles are made by CSS classes (tbh-s
                 <?= field_error($errors, 'look') ?>
             </fieldset>
 
-            <button type="submit" class="btn btn-primary rounded-full">Save the look</button>
+            <button type="submit" class="btn btn-primary rounded-full">Save the name and the look</button>
         </form>
     </div>
 <?php partial('admin_close'); ?>

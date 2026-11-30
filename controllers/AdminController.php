@@ -21,6 +21,7 @@ class AdminController extends BaseController
     private const MAX_PAGE       = 9999;   // Limits the OFFSET used by a page number from the address.
     private const MAX_SEARCH     = 50;     // The most characters a search may have.
     private const BAN_DAYS       = 7;      // "Ban" lasts 7 days. "Block" has no end.
+    private const MAX_SITE_NAME  = 30;     // The longest site name (the column holds 60, but a long name does not fit in the header).
 
     public function index(): void
     {
@@ -476,23 +477,26 @@ class AdminController extends BaseController
     }
 
     // =================================================================
-    //   Styling: the admin chooses ONE look from a fixed list (the main colour of the whole site).
-    //   GET shows the form, POST saves the look. Only a name from SiteSettingModel::LOOKS is ever saved.
+    //   Styling: the admin chooses ONE look from a fixed list (the main colour of the whole site) and types the site name.
+    //   GET shows the form, POST saves both. Only a name from SiteSettingModel::LOOKS is ever saved as the look.
+    //   If anything is wrong NOTHING is saved (the look and the name belong to the same form).
     // =================================================================
     public function styling(): void
     {
         $settings = new SiteSettingModel($this->db);
 
         // No settings row = nothing to change. Say so and go back to the dashboard (the same as the site texts page).
-        if ($settings->get() === null) {
+        $row = $settings->get();
+        if ($row === null) {
             flash_set('error', 'The site settings are missing in the database.');
             redirect_to(url('admin'));
         }
 
         $errors = [];
 
-        // The form starts with the look that is saved now.
-        $chosen = $settings->look();
+        // The form starts with the look and the name that are saved now.
+        $chosen   = $settings->look();
+        $nameInForm = $row['SiteName'];
 
         if (is_post()) {
             // Step 1: is the form really from our own page? (CSRF token)
@@ -508,26 +512,42 @@ class AdminController extends BaseController
                     $errors['look'] = 'Please choose one of the looks in the list.';
                 }
 
-                // Step 4: no errors = save, then go back to the form with a message (Post, Redirect, Get).
+                // Step 4: read the site name. post_str() gives a text and cuts spaces at the start and the end.
+                $nameInForm = post_str('site_name');
+                if ($nameInForm === '') {
+                    $errors['site_name'] = 'Please give the site a name.';
+                } elseif (mb_strlen($nameInForm) > self::MAX_SITE_NAME) {
+                    // mb_strlen counts characters (not bytes), so æ, ø and å count as one each.
+                    $errors['site_name'] = 'Please keep the name to ' . self::MAX_SITE_NAME . ' characters or fewer.';
+                } elseif (preg_match('/[\x00-\x1F\x7F]/', $nameInForm) === 1) {
+                    // preg_match looks for a pattern and gives 1 when it finds it. This pattern is "a control character" (a line break, a tab ...).
+                    // The name is also used in the subject of e-mails, and a subject cannot have a line break.
+                    $errors['site_name'] = 'The name cannot have line breaks.';
+                }
+
+                // Step 5: no errors = save both, then go back to the form with a message (Post, Redirect, Get).
                 if (count($errors) === 0) {
                     $settings->updateLook($chosen);
+                    $settings->updateName($nameInForm);
                     $lookName = SiteSettingModel::LOOKS[$chosen];
-                    flash_set('success', 'The look was saved: ' . $lookName . '.');
+                    flash_set('success', 'Saved. The look is ' . $lookName . ' and the name is “' . $nameInForm . '”.');
                     redirect_to(url('admin-styling'));
                 }
             }
         }
 
-        // After an error the form shows the look that is really saved (not the wrong word that was sent).
-        if (count($errors) > 0) {
+        // After a refused look the form shows the look that is really saved (not the wrong word that was sent).
+        // A refused NAME keeps what the admin typed, so it can be fixed.
+        if (isset($errors['look'])) {
             $chosen = $settings->look();
         }
 
         $this->render('admin/styling', [
-            'title'  => 'Admin: styling',
-            'looks'  => SiteSettingModel::LOOKS,
-            'chosen' => $chosen,
-            'errors' => $errors,
+            'title'      => 'Admin: styling',
+            'looks'      => SiteSettingModel::LOOKS,
+            'chosen'     => $chosen,
+            'nameInForm' => $nameInForm,
+            'errors'     => $errors,
         ]);
     }
 

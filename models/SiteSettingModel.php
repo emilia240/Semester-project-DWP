@@ -77,6 +77,14 @@ class SiteSettingModel
         $stmt->execute();
     }
 
+    // Save the site name the admin typed. The controller has already checked it (not empty, 30 characters at most, no line breaks).
+    public function updateName(string $name): void
+    {
+        $stmt = $this->db->prepare('UPDATE `SiteSetting` SET SiteName = :name WHERE SiteSettingID = 1');
+        $stmt->bindValue(':name', $name, PDO::PARAM_STR);
+        $stmt->execute();
+    }
+
     // The texts of the one settings row, or null when the row is missing.
     public function get(): ?array
     {
