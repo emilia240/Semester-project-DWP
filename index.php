@@ -54,6 +54,7 @@ $routes = [
     'confirm-delete-comment' => ['CommentController', 'confirmDelete', 'member'],
     'delete-comment' => ['CommentController', 'delete', 'member'],            // POST only
     'report-comment' => ['ReportController', 'comment', 'member'],            // GET shows the form, POST saves it
+    'report-post' => ['ReportController', 'post', 'member'],                  // GET shows the form, POST saves it
     'admin'       => ['AdminController', 'index', 'admin'],
     'admin-site'  => ['AdminController', 'site', 'admin'],                   // GET shows the form, POST saves the site texts
     'admin-users' => ['AdminController', 'users', 'admin'],                  // the list of all users

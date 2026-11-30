@@ -112,6 +112,10 @@ $author = ['UserID' => $post['UserID'], 'FirstName' => $post['AuthorFirstName'],
                 <?php partial('like_button', ['p' => $post, 'back' => 'post']); ?>
                 <?php if (!$post['IsDraft']): ?><a href="#comments" class="btn btn-ghost btn-sm gap-1" aria-label="<?= (int)$commentTotal ?> comments"><?= icon('comment', 18) ?> <?= (int)$commentTotal ?></a><?php endif; ?>
                 <button type="button" class="btn btn-ghost btn-sm gap-1" data-copy="<?= e(url('post', ['id' => $post['PostID']])) ?>"><?= icon('link', 18) ?> Copy link</button>
+                <?php // Only a logged-in member can report, not the owner (it is their own post) and not a draft. The link opens the report page. ?>
+                <?php if (logged_in() && !$mine && !$post['IsDraft']): ?>
+                    <a href="<?= e(url_with_post_origin('report-post', ['id' => $post['PostID']])) ?>" class="btn btn-ghost btn-sm gap-1" aria-label="Report this post"><?= icon('flag', 18) ?> Report</a>
+                <?php endif; ?>
             </div>
 
             <?php if (!$post['IsDraft']): ?>

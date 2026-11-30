@@ -1,7 +1,7 @@
 <?php
 /*
 ReportModel contains the database queries for reports.
-This step reports comments; the database also allows a report about a post or user.
+Reports about a comment and about a post are built; the database also allows a report about a user.
 */
 class ReportModel
 {
@@ -28,6 +28,27 @@ class ReportModel
         );
         $stmt->bindValue(':r', $reporterId, PDO::PARAM_INT);
         $stmt->bindValue(':c', $commentId, PDO::PARAM_INT);
+        $stmt->bindValue(':reason', $reason, PDO::PARAM_STR);
+        $stmt->execute();
+        return (int)$this->db->lastInsertId();
+    }
+
+    // Did this member already report this post? (idx_report_post helps find it.)
+    public function postReportedBy(int $reporterId, int $postId): bool
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM `Report` WHERE `ReporterID` = :r AND `PostID` = :p');
+        $stmt->execute([':r' => $reporterId, ':p' => $postId]);
+        return (int)$stmt->fetchColumn() > 0;
+    }
+
+    // Save an open report about a post. The database CHECK allows exactly one target, so CommentID and ReportedUserID stay empty.
+    public function createForPost(int $reporterId, int $postId, string $reason): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO `Report` (`ReporterID`, `PostID`, `Reason`, `Status`) VALUES (:r, :p, :reason, \'open\')'
+        );
+        $stmt->bindValue(':r', $reporterId, PDO::PARAM_INT);
+        $stmt->bindValue(':p', $postId, PDO::PARAM_INT);
         $stmt->bindValue(':reason', $reason, PDO::PARAM_STR);
         $stmt->execute();
         return (int)$this->db->lastInsertId();
