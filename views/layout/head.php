@@ -1,6 +1,13 @@
 <?php
 /* The top of every HTML page (up to and including <body>). Needs $title. */
 
+// The site name the admin saved. The tab title is just the name on the home page, and "Page - Name" on every other page.
+$siteName  = site_name();
+$pageTitle = $siteName;
+if ($title !== $siteName) {
+    $pageTitle = $title . ' - ' . $siteName;
+}
+
 // The look the admin chose. 'default' needs no attribute: it is the original colours.
 $look = site_look();
 $lookAttribute = '';
@@ -13,8 +20,8 @@ if ($look !== 'default') {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= e($title === SITE_NAME ? SITE_NAME : $title . ' - ' . SITE_NAME) ?></title>
-    <meta name="description" content="To Be Human is a calm place for work made by human hands. No ads, no AI images.">
+    <title><?= e($pageTitle) ?></title>
+    <meta name="description" content="<?= e($siteName) ?> is a calm place for work made by human hands. No ads, no AI images.">
     <link rel="preload" href="assets/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="assets/css/app.css">
     <!-- No "defer": it must run before the page is drawn (see the comment in the file). -->

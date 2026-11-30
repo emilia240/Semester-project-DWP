@@ -155,6 +155,30 @@ function site_look(): string
     return $look;
 }
 
+/*
+site_name() = the name of the site that the admin saved (Admin > Styling), for example 'To Be Human'. Every page uses it, so changing it in one place changes it everywhere.
+It works like site_look() above: static = one question to the database per page load, and the try / catch keeps the page working.
+If the database does not answer, we use the constant SITE_NAME (includes/constants.php).
+*/
+function site_name(): string
+{
+    global $db;
+    static $name = null;
+
+    if ($name === null) {
+        $name = SITE_NAME;
+        try {
+            // Step 1: make the model that talks to the SiteSetting table. Step 2: ask it for the saved name.
+            $settings = new SiteSettingModel($db);
+            $name = $settings->name();
+        } catch (PDOException $e) {
+            // The database did not answer. We keep SITE_NAME and write the problem in the error log.
+            error_log('site_name: ' . $e->getMessage());
+        }
+    }
+    return $name;
+}
+
 // Is this user banned RIGHT NOW? (permanent: BannedUntil is NULL, temporary: date in the future)
 function is_banned(array $user): bool
 {

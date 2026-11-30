@@ -52,6 +52,23 @@ class SiteSettingModel
         return (string)$text;
     }
 
+    // The site name that is saved now (the column SiteName). If the row is missing or the name is empty, we use the constant SITE_NAME.
+    public function name(): string
+    {
+        $stmt = $this->db->prepare('SELECT SiteName FROM `SiteSetting` WHERE SiteSettingID = 1');
+        $stmt->execute();
+        $saved = $stmt->fetchColumn();
+        // fetchColumn() gives false when there is no row.
+        if ($saved === false) {
+            return SITE_NAME;
+        }
+        // trim() cuts spaces at the start and the end. A name with nothing in it is not a name.
+        if (trim((string)$saved) === '') {
+            return SITE_NAME;
+        }
+        return (string)$saved;
+    }
+
     // Save the look the admin chose. The controller has already checked that $look is one of the names in LOOKS.
     public function updateLook(string $look): void
     {

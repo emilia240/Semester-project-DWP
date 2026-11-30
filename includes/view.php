@@ -32,7 +32,7 @@ Layouts:
 */
 function render(string $view, array $vars = []): void
 {
-    $vars += ['title' => SITE_NAME, 'layout' => 'site', 'page' => '', 'user' => null];
+    $vars += ['title' => site_name(), 'layout' => 'site', 'page' => '', 'user' => null];
     extract($vars, EXTR_SKIP);
     $layoutDir = __DIR__ . '/../views/layout/';
 

@@ -8,7 +8,7 @@ More links (notifications, search) are added here when those pages exist.
 <header class="sticky top-0 z-40 border-b border-base-300 bg-base-100/90 backdrop-blur">
     <div class="navbar mx-auto max-w-[120rem] gap-2 px-4 sm:px-16 md:px-24 lg:px-40">
         <div class="navbar-start w-auto">
-            <a href="<?= e(url('home')) ?>" class="font-display text-xl font-bold tracking-tight sm:text-2xl" aria-label="To Be Human, home">To Be Human</a>
+            <a href="<?= e(url('home')) ?>" class="font-display text-xl font-bold tracking-tight sm:text-2xl" aria-label="<?= e(site_name()) ?>, home"><?= e(site_name()) ?></a>
         </div>
 
         <div class="navbar-end ml-auto w-auto flex-1 gap-1 sm:gap-2">

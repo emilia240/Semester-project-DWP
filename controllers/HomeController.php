@@ -124,7 +124,7 @@ class HomeController extends BaseController
         $maker = $model->makerOfTheWeek();
 
         $this->render('home', [
-            'title'   => SITE_NAME,
+            'title'   => site_name(),
             'posts'   => array_slice($rows, 0, $perPage),
             'hasNext' => $hasNext,
             // Do not offer a Next link that would lead back to the same maximum page.

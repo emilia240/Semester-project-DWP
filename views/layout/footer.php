@@ -6,7 +6,7 @@
 <footer class="border-t border-base-300 bg-base-100 pb-28 md:pb-10">
     <div class="mx-auto grid max-w-[120rem] gap-10 px-4 py-12 sm:grid-cols-2 sm:px-16 md:px-24 lg:px-40">
         <div>
-            <p class="font-display text-2xl font-bold">To Be Human</p>
+            <p class="font-display text-2xl font-bold"><?= e(site_name()) ?></p>
             <p class="mt-2 max-w-sm opacity-80">A place for work made by hands. No generated images, no synthetic feeds, just makers showing what they made and how they made it.</p>
             <p class="mt-4 font-hand text-2xl text-accent">Made slowly, by hand.</p>
         </div>
@@ -26,7 +26,7 @@
             </ul>
         </nav>
     </div>
-    <p class="border-t border-base-300 py-4 text-center text-sm opacity-80">© 2026 To Be Human · No ads. No AI images.</p>
+    <p class="border-t border-base-300 py-4 text-center text-sm opacity-80">© 2026 <?= e(site_name()) ?> · No ads. No AI images.</p>
 </footer>
 
 <!-- bottom bar on a phone (daisyUI "dock") -->
