@@ -406,6 +406,22 @@ function send_password_changed_email(string $to, string $username): bool
     return send_mail($to, 'Your password was changed - ' . site_name(), $body);
 }
 
+// Sent when an admin removes a post or a comment after a report (Admin > Reports). The maker reads WHY.
+// $kind = 'post' or 'comment' (fixed words from our own code, so they are safe in the subject).
+// $what = for example: your post “Blue vase”. $why = the reason the admin wrote (it only goes in the body, where a line break is fine).
+function send_content_removed_email(string $to, string $username, string $kind, string $what, string $why): bool
+{
+    require_once __DIR__ . '/mailer.php';
+
+    $body = "Hi $username,\n\n"
+          . "A moderator of " . site_name() . " removed $what after a report.\n\n"
+          . "The reason from the moderator:\n"
+          . "$why\n\n"
+          . "Your account is still active.\n";
+
+    return send_mail($to, 'Your ' . $kind . ' was removed from ' . site_name(), $body);
+}
+
 // Fake bcrypt hash. When a login fails because the e-mail does not exist, we still run password_verify
 // against THIS, so "unknown e-mail" takes as long as "wrong password" and nobody can tell them apart by timing.
 const DUMMY_HASH = '$2y$10$ownSu4Lj409zKzKWSjbbvuBALyNQHhdUbttFfE3z/tLDgygtWVeom';

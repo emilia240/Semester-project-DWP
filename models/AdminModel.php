@@ -253,6 +253,21 @@ class AdminModel
         return $row;
     }
 
+    // The admin keeps the post or comment and closes the report: Status becomes 'dismissed' and HandlerID is this admin.
+    // The database trigger trg_report_resolved fills ResolvedAt by itself. AND Status = 'open' makes sure only an open report changes.
+    // Returns true when a report was closed, false when there was nothing to close (somebody closed it a moment ago).
+    public function closeReportKept(int $reportId, int $adminId): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE `Report` SET `Status` = \'dismissed\', `HandlerID` = :admin WHERE `ReportID` = :id AND `Status` = \'open\''
+        );
+        $stmt->bindValue(':admin', $adminId, PDO::PARAM_INT);
+        $stmt->bindValue(':id', $reportId, PDO::PARAM_INT);
+        $stmt->execute();
+        // rowCount() = how many rows the UPDATE changed.
+        return $stmt->rowCount() > 0;
+    }
+
     // ONE post with its maker's username (for the message after a delete), or null when there is no such post.
     public function findPost(int $postId): ?array
     {

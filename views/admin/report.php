@@ -1,7 +1,8 @@
 <?php
 /*
 Admin area: ONE open report (inside the admin layout).
-Needs: $user (an admin) and $report (one row from AdminModel::findOpenReport: the reason, the reporter, and the post, comment or profile it is about).
+Needs: $user (an admin), $report (one row from AdminModel::findOpenReport: the reason, the reporter, and the post, comment or profile it is about),
+$why (the text the admin wrote, shown again after an error) and $errors (field name => message).
 Everything from the database goes through e().
 */
 
@@ -46,5 +47,35 @@ if ($isPost) {
             <?php // The Manage page of this user is where the admin can ban or block him. ?>
             <p class="mt-1">@<?= e($report['MakerName']) ?> · <a href="<?= e(url('admin-user', ['id' => $report['MakerID']])) ?>" class="link link-primary">Open in Users (to ban or block)</a></p>
         </div>
+    </div>
+
+    <?php // The decision: two forms, each with its own button. Both send the token and the same button name "action". ?>
+    <div class="tbh-card space-y-6 p-6">
+        <h3 class="text-xl font-semibold">What do you want to do?</h3>
+
+        <?php if (isset($errors['form'])): ?>
+            <div class="alert alert-error" role="alert"><span><?= e($errors['form']) ?></span></div>
+        <?php endif; ?>
+
+        <form method="post" action="<?= e(url('admin-report', ['id' => $report['ReportID']])) ?>" class="space-y-2">
+            <?= csrf_field() ?>
+            <p class="opacity-80">Keep it: the <?= e(strtolower($kind)) ?> stays and the report is closed.</p>
+            <button type="submit" name="action" value="keep" class="btn rounded-full">Keep and close the report</button>
+        </form>
+
+        <?php // A report about a profile has nothing to remove: the admin uses the Users page (ban or block) for that. ?>
+        <?php if ($isPost || $isComment): ?>
+            <hr class="border-base-300">
+            <form method="post" action="<?= e(url('admin-report', ['id' => $report['ReportID']])) ?>" class="space-y-3">
+                <?= csrf_field() ?>
+                <label class="block">
+                    <span class="mb-1 block font-bold">Remove it and tell @<?= e($report['MakerName']) ?> why</span>
+                    <span class="mb-2 block text-sm opacity-80">The <?= e(strtolower($kind)) ?> is removed for good<?= $isPost ? ' with its photos, likes and comments' : ' with its replies' ?>. The maker gets your reason in an e-mail. Up to 500 characters.</span>
+                    <textarea class="textarea textarea-bordered w-full <?= field_class($errors, 'why') ?>" name="why" rows="4" required maxlength="500"<?= field_attrs($errors, 'why') ?>><?= e($why) ?></textarea>
+                    <?= field_error($errors, 'why') ?>
+                </label>
+                <button type="submit" name="action" value="remove" class="btn btn-error rounded-full">Remove the <?= e(strtolower($kind)) ?> and send the e-mail</button>
+            </form>
+        <?php endif; ?>
     </div>
 <?php partial('admin_close'); ?>

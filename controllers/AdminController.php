@@ -13,7 +13,7 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
   crafts  the list of the 29 crafts with the number of published posts in each (read only)
   styling  choose the look (main colour) and the name of the whole site (GET shows the form, POST saves)
   reports  the open reports of the members, the oldest first, 12 on a page (the list)
-  report   ONE open report with the reported post or comment (GET shows it)
+  report   ONE open report with the reported post or comment (GET shows it, POST keeps and closes it, or removes the post or comment and e-mails the maker why)
 */
 class AdminController extends BaseController
 {
@@ -21,6 +21,7 @@ class AdminController extends BaseController
     private const POSTS_PER_PAGE = 12;     // The same page size again, for the posts.
     private const COMMENTS_PER_PAGE = 12;  // And again for the comments.
     private const REPORTS_PER_PAGE = 12;   // And again for the reports.
+    private const MAX_WHY        = 500;    // The longest reason the admin can write for the maker.
     private const MAX_PAGE       = 9999;   // Limits the OFFSET used by a page number from the address.
     private const MAX_SEARCH     = 50;     // The most characters a search may have.
     private const BAN_DAYS       = 7;      // "Ban" lasts 7 days. "Block" has no end.
@@ -521,6 +522,7 @@ class AdminController extends BaseController
     }
 
     // ONE open report. GET shows it: the reason, who reported it and the post, comment or profile it is about.
+    // POST has two buttons: "keep" (close the report, nothing is removed) and "remove" (delete the post or comment and e-mail the maker why).
     public function report(): void
     {
         // The id comes from the address, so it is checked: digits only, and not too long for an id.
@@ -541,10 +543,89 @@ class AdminController extends BaseController
             redirect_to(url('admin-reports'));
         }
 
+        $errors = [];
+        $why    = '';
+
+        if (is_post()) {
+            // Step 1: is the form really from our own page? (CSRF token)
+            if (!csrf_check()) {
+                $errors['form'] = 'The form expired. Please try again.';
+            } else {
+                // Step 2: which button was pressed? The value comes from the form, so it is checked against the two we know.
+                $action = post_str('action');
+
+                if ($action === 'keep') {
+                    // Keep: close the report, remove nothing.
+                    $closed = $admin->closeReportKept((int)$report['ReportID'], (int)$this->user['UserID']);
+                    if ($closed) {
+                        flash_set('success', 'The report was closed. Nothing was removed.');
+                    } else {
+                        flash_set('error', 'That report was already handled.');
+                    }
+                    redirect_to(url('admin-reports'));
+                } elseif ($action === 'remove') {
+                    // Remove: the admin must write why, because the maker gets it in an e-mail.
+                    $why = post_str('why');
+                    if ($report['PostID'] === null && $report['CommentID'] === null) {
+                        // A report about a profile has nothing to remove. (The page has no such button, but a form can be changed in the browser.)
+                        // This message goes in the red box at the top of the decision card (a profile report has no reason box to put it under).
+                        $errors['form'] = 'A profile cannot be removed here. Open the user to ban or block.';
+                    } elseif ($why === '') {
+                        $errors['why'] = 'Please write why. The maker will read it in an e-mail.';
+                    } elseif (mb_strlen($why) > self::MAX_WHY) {
+                        $errors['why'] = 'Please keep it to ' . self::MAX_WHY . ' characters or fewer.';
+                    } else {
+                        // No errors: delete, send the e-mail, show a message and go back to the list. This function never comes back.
+                        $this->removeReported($report, $why);
+                    }
+                } else {
+                    $errors['form'] = 'Please use one of the two buttons.';
+                }
+            }
+        }
+
         $this->render('admin/report', [
             'title'  => 'Admin: report',
             'report' => $report,
+            'why'    => $why,
+            'errors' => $errors,
         ]);
+    }
+
+    // Remove the reported post or comment, e-mail the maker the reason, and go back to the list of reports.
+    // The database removes the reports about it (and a comment's replies) by itself (ON DELETE CASCADE).
+    private function removeReported(array $report, string $why): void
+    {
+        $makerName  = $report['MakerName'];
+        $makerEmail = $report['MakerEmail'];
+
+        if ($report['PostID'] !== null) {
+            $kind = 'post';
+            $what = 'your post “' . $report['PostTitle'] . '”';
+
+            // 1) The database rows go first (in a transaction). We get the picture file names back.
+            $posts = new PostModel($this->db);
+            $files = $posts->delete((int)$report['PostID']);
+            // 2) Only now the picture files are deleted from the disk.
+            $uploader = new ImageUploader(ROOT_PATH . '/uploads');
+            $uploader->deleteMany($files);
+        } else {
+            $kind = 'comment';
+            $what = 'your comment “' . $this->shorten($report['CommentText'], 80) . '”';
+
+            // One DELETE. The replies and everything that points to this comment go with it.
+            $comments = new CommentModel($this->db);
+            $comments->delete((int)$report['CommentID']);
+        }
+
+        // The maker is told AFTER the removal worked. If the e-mail fails, the admin hears it and can write to the maker by hand.
+        $sent = send_content_removed_email($makerEmail, $makerName, $kind, $what, $why);
+        if ($sent) {
+            flash_set('success', 'The ' . $kind . ' was removed and @' . $makerName . ' got an e-mail with your reason.');
+        } else {
+            flash_set('warning', 'The ' . $kind . ' was removed, but the e-mail to @' . $makerName . ' could not be sent.');
+        }
+        redirect_to(url('admin-reports'));
     }
 
     // The first characters of a text, with … at the end when it was cut. (mb_ = counts characters, not bytes, so æ, ø and å count as one each.)
