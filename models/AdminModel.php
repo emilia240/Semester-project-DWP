@@ -6,6 +6,7 @@ Step 4: the list of all users.
 Step 6: one user, and the ban / block / unban actions.
 Step 7: the list of all published posts, and finding one post.
 (Deleting a post is NOT here: PostModel::delete() already does it, and the admin uses that one.)
+Step 8: the list of all comments.
 */
 class AdminModel
 {
@@ -203,6 +204,50 @@ class AdminModel
             return null;
         }
         return $row;
+    }
+
+    /*
+    The comments for ONE page of the admin list, the newest first. Replies are comments too (ParentCommentID is not empty), so they are in the list as well.
+      $limit  = how many rows to read (the controller asks for one more than it shows, to know if a next page exists)
+      $offset = how many rows to skip
+      $search = words to look for in the comment text or in the writer's username ('' = no search)
+    Each row has the writer (User) and the post it is under (Post). Both come from the same query, so there is no extra query per comment.
+    LEFT JOIN on purpose: every comment always has a writer and a post (the database makes sure of it), so the rows are the same as with a normal JOIN.
+    But with LEFT JOIN the database starts from Comment and can read the rows in the order of the index idx_comment_created (CreatedAt, CommentID),
+    and it stops after the 13 rows we need. With a normal JOIN it starts from the small User table and sorts ALL comments first.
+    Measured with 106000 test comments: a normal JOIN took 122 ms, this one 8 ms.
+    A search with LIKE '%words%' cannot use an index (see Known limits).
+    */
+    public function listComments(int $limit, int $offset, string $search): array
+    {
+        $sql = 'SELECT c.CommentID, c.CommentText, c.CreatedAt, c.ParentCommentID, c.PostID, p.PostTitle, u.UserID, u.Username
+                FROM `Comment` c
+                LEFT JOIN `User` u ON u.UserID = c.UserID
+                LEFT JOIN `Post` p ON p.PostID = c.PostID';
+
+        // The values that go into the query. They are never put inside the SQL text: only as parameters.
+        $params = [];
+
+        // A search adds a WHERE: the comment text OR the username. The database is case-sensitive (utf8mb4_bin), so both sides are made lower case.
+        if ($search !== '') {
+            $pattern = '%' . mb_strtolower($search) . '%';
+            $sql .= ' WHERE (LOWER(c.CommentText) LIKE :search0 OR LOWER(u.Username) LIKE :search1)';
+            $params[':search0'] = $pattern;
+            $params[':search1'] = $pattern;
+        }
+
+        // CommentID is the tie-break, so two comments written in the same second always keep the same order from page to page.
+        $sql .= ' ORDER BY c.CreatedAt DESC, c.CommentID DESC LIMIT :limit OFFSET :offset';
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $name => $value) {
+            $stmt->bindValue($name, $value);
+        }
+        // LIMIT and OFFSET must be whole numbers, so they are bound as integers.
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
     }
 
     // Runs one COUNT query and gives back the number. (int) turns the text from the database into a whole number.

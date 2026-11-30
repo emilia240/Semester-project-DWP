@@ -9,11 +9,13 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
   users   the list of all users, 12 on a page, with a search
   user    ONE user: his details and the buttons ban for 7 days, block for good and unban (GET shows, POST does it)
   posts   the list of all published posts, 12 on a page, with a search, and the button delete (GET shows, POST deletes)
+  comments  the list of all comments (replies too), 12 on a page, with a search
 */
 class AdminController extends BaseController
 {
     private const USERS_PER_PAGE = 12;     // The same page size as Explore.
     private const POSTS_PER_PAGE = 12;     // The same page size again, for the posts.
+    private const COMMENTS_PER_PAGE = 12;  // And again for the comments.
     private const MAX_PAGE       = 9999;   // Limits the OFFSET used by a page number from the address.
     private const MAX_SEARCH     = 50;     // The most characters a search may have.
     private const BAN_DAYS       = 7;      // "Ban" lasts 7 days. "Block" has no end.
@@ -360,6 +362,57 @@ class AdminController extends BaseController
             'atPageLimit' => $atPageLimit,
             'search'      => $search,
             'listParams'  => $listParams,
+        ]);
+    }
+
+    // =================================================================
+    //   Comments: every comment (replies too), 12 on a page, with a search
+    //   (the same pages as the users and the posts: we ask for ONE MORE comment than we show; if it exists there is a next page)
+    // =================================================================
+    public function comments(): void
+    {
+        // The page number and the search words come from the address, so they are checked first.
+        $pg     = $this->readPage();
+        $search = $this->readSearch();
+
+        $perPage = self::COMMENTS_PER_PAGE;
+        $offset  = ($pg - 1) * $perPage;
+
+        // Ask for one more comment than we show. If it comes, there is a next page.
+        $admin   = new AdminModel($this->db);
+        $rows    = $admin->listComments($perPage + 1, $offset, $search);
+        $hasNext = count($rows) > $perPage;
+        // array_slice keeps only the comments we show. The extra one (only used to find out about the next page) is dropped.
+        $rows    = array_slice($rows, 0, $perPage);
+
+        // Do not offer a Next link that would lead back to the same maximum page.
+        $atPageLimit = false;
+        if ($pg === self::MAX_PAGE && $hasNext) {
+            $atPageLimit = true;
+        }
+
+        // Texts for the table: the date like 24 Nov 2026, and a short start of the comment (a comment can have 1000 characters).
+        $shown = [];
+        foreach ($rows as $oneComment) {
+            $oneComment['WrittenText'] = date('j M Y', strtotime($oneComment['CreatedAt']));
+
+            $text = $oneComment['CommentText'];
+            // mb_strlen counts characters (not bytes), so æ, ø and å count as one each.
+            if (mb_strlen($text) > 140) {
+                $text = mb_substr($text, 0, 140) . '…';
+            }
+            $oneComment['ShortText'] = $text;
+
+            $shown[] = $oneComment;
+        }
+
+        $this->render('admin/comments', [
+            'title'       => 'Admin: comments',
+            'rows'        => $shown,
+            'pg'          => $pg,
+            'hasNext'     => $hasNext,
+            'atPageLimit' => $atPageLimit,
+            'search'      => $search,
         ]);
     }
 

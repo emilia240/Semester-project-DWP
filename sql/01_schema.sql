@@ -372,6 +372,8 @@ CREATE TABLE `Comment` (
     KEY idx_comment_parentcomment (`ParentCommentID`),
     -- the comments under one post, in order (also serves the FK on PostID)
     KEY idx_comment_post_created (`PostID`, `CreatedAt`),
+    -- used by Admin > Comments: ORDER BY CreatedAt DESC, CommentID DESC with 12 comments per page
+    KEY idx_comment_created (`CreatedAt`, `CommentID`),
     CONSTRAINT fk_comment_post FOREIGN KEY (`PostID`) REFERENCES `Post` (`PostID`) ON DELETE CASCADE,
     CONSTRAINT fk_comment_user FOREIGN KEY (`UserID`) REFERENCES `User` (`UserID`) ON DELETE CASCADE,
     CONSTRAINT fk_comment_parentcomment FOREIGN KEY (`ParentCommentID`) REFERENCES `Comment` (`CommentID`) ON DELETE CASCADE
