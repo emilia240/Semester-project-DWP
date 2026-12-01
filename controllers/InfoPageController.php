@@ -24,6 +24,16 @@ class InfoPageController extends BaseController
         // A blank line in the text starts a new paragraph, so we cut the text there. The view skips empty pieces.
         $paragraphs = explode("\n\n", $oneRow['PageBody']);
 
+        // The short sentence under the title (like in the daisy design). It is fixed text written here, not saved in the database.
+        $intros = [
+            'terms'     => 'The rules of using ' . site_name() . '.',
+            'privacy'   => 'What we know about you, and what we do with it.',
+            'cookies'   => 'The few small files we use.',
+            'copyright' => 'Your work stays yours.',
+        ];
+        // The slug is one of the four names (the model checked it), so the intro exists.
+        $intro = $intros[$slug];
+
         // The admin gets a button to edit the page. === means "is exactly equal to".
         $isAdmin = false;
         if ($this->user !== null && $this->user['RoleName'] === 'admin') {
@@ -34,6 +44,7 @@ class InfoPageController extends BaseController
             'title'      => $oneRow['PageTitle'],
             'legalTitle' => $oneRow['PageTitle'],
             'slug'       => $slug,
+            'intro'      => $intro,
             'paragraphs' => $paragraphs,
             'changedOn'  => date('j M Y', strtotime($oneRow['UpdatedAt'])),
             'isAdmin'    => $isAdmin,

@@ -9,7 +9,7 @@ Everything from the database goes through e().
     <div>
         <a href="<?= e(url('admin-site')) ?>" class="link link-hover inline-flex items-center gap-1 text-sm"><?= icon('back', 14) ?> Site info + pages</a>
         <h2 class="mt-2 text-3xl font-semibold">Edit the page</h2>
-        <p class="mt-1 opacity-80">Everybody can read this page. A blank line starts a new paragraph. <a class="link" href="<?= e(url($slug)) ?>">See the page</a></p>
+        <p class="mt-1 opacity-80">Everybody can read this page. A blank line starts a new paragraph. Start a paragraph with ## and a space to make its first line a heading. <a class="link" href="<?= e(url($slug)) ?>">See the page</a></p>
     </div>
 
     <div class="tbh-card p-6">
