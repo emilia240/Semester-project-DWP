@@ -4,7 +4,7 @@ AdminController  =  the admin area (teacher requirement: a backend for the site 
 Only users with the role "admin" get here: index.php checks the role BEFORE this class is even created
 (route access 'admin'). More admin tools (users, ban, posts, comments, reports) come step by step.
 
-  index   the dashboard: the numbers of the site at a glance
+  index   the dashboard: what needs attention (open reports), the numbers of the site and what is on the front page now
   site    edit the site description, the rules and the contact information (GET shows the form, POST saves it)
   users   the list of all users, 12 on a page, with a search
   user    ONE user: his details and the buttons ban for 7 days, block for good and unban (GET shows, POST does it)
@@ -33,7 +33,20 @@ class AdminController extends BaseController
         $admin   = new AdminModel($this->db);
         $numbers = $admin->dashboardNumbers();
 
-        $this->render('admin/index', ['title' => 'Admin area', 'numbers' => $numbers]);
+        // What is on the front page NOW. These are the same PostModel methods the front page uses, so the admin sees exactly what visitors see.
+        // Nobody chooses these posts: the SQL views hot_posts, sticky_posts and maker_of_the_week do (see sql/03_views_triggers.sql).
+        $posts   = new PostModel($this->db);
+        $maker   = $posts->makerOfTheWeek();   // one row, or null when nobody has likes or saves this week
+        $coolest = $posts->coolest();          // up to 4 posts with the most likes this week
+        $hot     = $posts->hot(5);             // the 5 posts at the top of the hot feed
+
+        $this->render('admin/index', [
+            'title'   => 'Admin area',
+            'numbers' => $numbers,
+            'maker'   => $maker,
+            'coolest' => $coolest,
+            'hot'     => $hot,
+        ]);
     }
 
     // =================================================================
