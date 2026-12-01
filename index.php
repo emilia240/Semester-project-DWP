@@ -42,6 +42,7 @@ $routes = [
     'join-crafts'     => ['OnboardingController', 'crafts', 'onboarding'],        // join step 2
     'join-guidelines' => ['OnboardingController', 'guidelines', 'onboarding'],    // join step 3
     'about'       => ['AboutController', 'index', 'all'],               // About, rules and contact: the texts the admin edits
+    'faq'         => ['FaqController', 'index', 'all'],                 // the questions and answers the admin edits
     'terms'       => ['InfoPageController', 'show', 'all'],             // the four legal pages: one method, the route name is the page
     'privacy'     => ['InfoPageController', 'show', 'all'],
     'cookies'     => ['InfoPageController', 'show', 'all'],
@@ -61,6 +62,8 @@ $routes = [
     'report-post' => ['ReportController', 'post', 'member'],                  // GET shows the form, POST saves it
     'admin'       => ['AdminController', 'index', 'admin'],
     'admin-site'  => ['AdminController', 'site', 'admin'],                   // GET shows the form, POST saves the site texts
+    'admin-faq'   => ['AdminController', 'faq', 'admin'],                    // the FAQ questions: GET shows the list, POST adds or deletes one
+    'admin-faq-edit' => ['AdminController', 'faqEdit', 'admin'],             // ?id=: GET shows the form for one question, POST saves it
     'admin-page'  => ['AdminController', 'infoPage', 'admin'],               // ?slug=terms: GET shows the form for one legal page, POST saves it
     'admin-users' => ['AdminController', 'users', 'admin'],                  // the list of all users
     'admin-user'  => ['AdminController', 'user', 'admin'],                   // one user: GET shows him, POST bans / blocks / unbans

@@ -63,6 +63,10 @@ Everything from the database goes through e().
                 <a class="btn btn-xs rounded-full" href="#field-rules"><?= icon('pencil', 12) ?> Edit text</a>
             </li>
             <li class="flex items-center justify-between gap-3 py-3">
+                <a class="hover:underline" href="<?= e(url('faq')) ?>">FAQ</a>
+                <a class="btn btn-xs rounded-full" href="<?= e(url('admin-faq')) ?>"><?= icon('pencil', 12) ?> Edit text</a>
+            </li>
+            <li class="flex items-center justify-between gap-3 py-3">
                 <a class="hover:underline" href="<?= e(url('about')) ?>#contact">Contact</a>
                 <a class="btn btn-xs rounded-full" href="#field-email"><?= icon('pencil', 12) ?> Edit text</a>
             </li>

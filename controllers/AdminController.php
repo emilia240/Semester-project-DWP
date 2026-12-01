@@ -7,6 +7,8 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
   index   the dashboard: what needs attention (open reports), the numbers of the site and what is on the front page now
   site    edit the site description, the rules and the contact information, and the list of pages (GET shows the form, POST saves it)
   infoPage  edit ONE legal page: Terms, Privacy, Cookies or Copyright (GET shows the form, POST saves it)
+  faq     the questions of the FAQ page: the list, add a question, delete a question (GET shows, POST adds or deletes)
+  faqEdit  edit ONE FAQ question (GET shows the form, POST saves it)
   users   the list of all users, 12 on a page, with a search
   user    ONE user: his details and the buttons ban for 7 days, block for good and unban (GET shows, POST does it)
   posts   the list of all published posts, 12 on a page, with a search, and the button delete (GET shows, POST deletes)
@@ -25,6 +27,10 @@ class AdminController extends BaseController
     private const MAX_WHY        = 500;    // The longest reason the admin can write for the maker.
     private const MAX_PAGE_TITLE = 80;     // The longest title of a legal page (the column holds 80).
     private const MAX_PAGE_BODY  = 8000;   // The longest text of a legal page.
+    private const MAX_QUESTION   = 200;    // The longest FAQ question (the column holds 200).
+    private const MAX_ANSWER     = 2000;   // The longest FAQ answer.
+    private const MAX_FAQ_ITEMS  = 50;     // The most questions: the list stays one short page.
+    private const MAX_FAQ_NUMBER = 999;    // The highest position number an admin may type.
     private const MAX_PAGE       = 9999;   // Limits the OFFSET used by a page number from the address.
     private const MAX_SEARCH     = 50;     // The most characters a search may have.
     private const BAN_DAYS       = 7;      // "Ban" lasts 7 days. "Block" has no end.
@@ -202,6 +208,149 @@ class AdminController extends BaseController
         $this->render('admin/info_page', [
             'title'  => 'Admin: ' . $saved['PageTitle'],
             'slug'   => $slug,
+            'values' => $values,
+            'errors' => $errors,
+        ]);
+    }
+
+    // =================================================================
+    //   FAQ: the list of questions, with a form to add one and a Delete button on each
+    // =================================================================
+    public function faq(): void
+    {
+        $faq    = new FaqModel($this->db);
+        $errors = [];
+
+        // What the admin typed in the "add" form (it is shown again when something is wrong).
+        $values = ['question' => '', 'answer' => ''];
+
+        if (is_post()) {
+            // Step 1: is the form really from our own page? (CSRF token)
+            if (!csrf_check()) {
+                $errors['form'] = 'The form expired. Please try again.';
+            } else {
+                // Step 2: which form was sent? The hidden field "action" says add or delete. Anything else is refused.
+                $action = post_str('action');
+
+                if ($action === 'delete') {
+                    // The id comes from the form, so it is checked: digits only, and not too long for an id.
+                    $idFromForm = post_str('id');
+                    $faqId      = 0;
+                    if (ctype_digit($idFromForm) && strlen($idFromForm) <= 9) {
+                        // (int) turns the text "3" into the number 3.
+                        $faqId = (int)$idFromForm;
+                    }
+
+                    $target = $faq->find($faqId);
+                    if ($target === null) {
+                        flash_set('error', 'That question no longer exists.');
+                    } else {
+                        $faq->delete($faqId);
+                        flash_set('success', 'The question was deleted.');
+                    }
+                    redirect_to(url('admin-faq'));
+                } elseif ($action === 'add') {
+                    $values['question'] = post_str('question');
+                    $values['answer']   = str_replace(["\r\n", "\r"], "\n", post_str('answer'));
+
+                    if ($values['question'] === '' || mb_strlen($values['question']) > self::MAX_QUESTION) {
+                        $errors['question'] = 'The question must be 1-' . self::MAX_QUESTION . ' characters.';
+                    }
+                    if ($values['answer'] === '' || mb_strlen($values['answer']) > self::MAX_ANSWER) {
+                        $errors['answer'] = 'The answer must be 1-' . self::MAX_ANSWER . ' characters.';
+                    }
+                    if ($faq->countAll() >= self::MAX_FAQ_ITEMS) {
+                        $errors['form'] = 'There are already ' . self::MAX_FAQ_ITEMS . ' questions. Delete one first.';
+                    }
+
+                    // No errors: save at the end of the list, show a message and go back to the list.
+                    if (count($errors) === 0) {
+                        $position = $faq->nextOrder();
+                        // At 999, share the last position. The new question's higher id keeps it last.
+                        if ($position > self::MAX_FAQ_NUMBER) {
+                            $position = self::MAX_FAQ_NUMBER;
+                        }
+                        $faq->create($values['question'], $values['answer'], $position);
+                        flash_set('success', 'The question was added at the end of the list.');
+                        redirect_to(url('admin-faq'));
+                    }
+                } else {
+                    $errors['form'] = 'Please use one of the buttons on the page.';
+                }
+            }
+        }
+
+        $this->render('admin/faq', [
+            'title'  => 'Admin: FAQ',
+            'items'  => $faq->listAll(),
+            'values' => $values,
+            'errors' => $errors,
+        ]);
+    }
+
+    // ONE FAQ question: the admin changes the question, the answer and the position in the list.
+    public function faqEdit(): void
+    {
+        // The id comes from the address, so it is checked: digits only, and not too long for an id.
+        $faqId      = 0;
+        $idFromAddr = $_GET['id'] ?? '';
+        // ?? '' means: when there is no id in the address, use an empty text. is_string: it could also be a list (?id[]=1).
+        if (is_string($idFromAddr) && ctype_digit($idFromAddr) && strlen($idFromAddr) <= 9) {
+            $faqId = (int)$idFromAddr;
+        }
+
+        $faq   = new FaqModel($this->db);
+        $saved = $faq->find($faqId);
+
+        // Not found (a wrong number, or it was deleted a second ago): back to the list with a message.
+        if ($saved === null) {
+            flash_set('error', 'That question no longer exists.');
+            redirect_to(url('admin-faq'));
+        }
+
+        $errors = [];
+
+        // The form starts with the saved texts.
+        $values = [
+            'question' => $saved['Question'],
+            'answer'   => $saved['Answer'],
+            'position' => (string)$saved['SortOrder'],
+        ];
+
+        if (is_post()) {
+            if (!csrf_check()) {
+                $errors['form'] = 'The form expired. Please try again.';
+            } else {
+                $values['question'] = post_str('question');
+                $values['answer']   = str_replace(["\r\n", "\r"], "\n", post_str('answer'));
+                $values['position'] = post_str('position');
+
+                if ($values['question'] === '' || mb_strlen($values['question']) > self::MAX_QUESTION) {
+                    $errors['question'] = 'The question must be 1-' . self::MAX_QUESTION . ' characters.';
+                }
+                if ($values['answer'] === '' || mb_strlen($values['answer']) > self::MAX_ANSWER) {
+                    $errors['answer'] = 'The answer must be 1-' . self::MAX_ANSWER . ' characters.';
+                }
+                // The position is a whole number from 1 to 999. ctype_digit says "only digits"; the length check keeps the number small.
+                $position = 0;
+                if (ctype_digit($values['position']) && strlen($values['position']) <= 3) {
+                    $position = (int)$values['position'];
+                }
+                if ($position < 1 || $position > self::MAX_FAQ_NUMBER) {
+                    $errors['position'] = 'The position must be a number from 1 to ' . self::MAX_FAQ_NUMBER . '.';
+                }
+
+                if (count($errors) === 0) {
+                    $faq->update($faqId, $values['question'], $values['answer'], $position);
+                    flash_set('success', 'The question was saved.');
+                    redirect_to(url('admin-faq'));
+                }
+            }
+        }
+
+        $this->render('admin/faq_edit', [
+            'title'  => 'Admin: edit a question',
+            'faqId'  => $faqId,
             'values' => $values,
             'errors' => $errors,
         ]);
