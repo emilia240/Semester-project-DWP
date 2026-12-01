@@ -3,7 +3,8 @@
 Admin area: the list of the OPEN reports, the oldest first, 12 on a page (inside the admin layout).
 Needs: $user (an admin), $rows (one entry per report, with Kind, ThingText, ShortReason and ReportedText ready), $pg (the page number),
 $hasNext (is there a next page?) and $atPageLimit.
-Everything from the database goes through e(). The Review button opens the page of ONE report (admin-report), where the admin decides.
+Everything from the database goes through e(). Each report is a card. "Keep + close" is a button right on the card (a small form with the CSRF token).
+"Remove + tell the maker why" opens the page of ONE report (admin-report), where the admin writes the reason.
 */
 ?>
 <?php partial('admin_open', ['adminActive' => 'admin-reports']); ?>
@@ -14,42 +15,33 @@ Everything from the database goes through e(). The Review button opens the page 
     </div>
 
     <?php if (count($rows) > 0): ?>
-    <?php // Only this box scrolls sideways on a small screen, not the whole page. tabindex="0" lets a keyboard user scroll it. ?>
-    <div class="tbh-card overflow-x-auto" tabindex="0" role="region" aria-label="Open reports">
-        <table class="table">
-            <caption class="sr-only">Open reports with what was reported, the maker, the reason, the reporter, the date and the Review button</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Reported</th>
-                    <?php // On a phone the maker, the reason and the date are shown under the first cell instead. ?>
-                    <th scope="col" class="hidden sm:table-cell">Maker</th>
-                    <th scope="col" class="hidden sm:table-cell">Reason</th>
-                    <th scope="col" class="hidden sm:table-cell">Reported by</th>
-                    <th scope="col" class="hidden sm:table-cell">Date</th>
-                    <th scope="col"><span class="sr-only">Actions</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($rows as $row): ?>
-                    <tr>
-                        <th scope="row" class="max-w-md font-normal">
-                            <span class="badge badge-outline badge-sm mr-1"><?= e($row['Kind']) ?></span>
-                            <span class="wrap-anywhere"><?= e($row['ThingText']) ?></span>
-                            <?php // Only on a phone (sm:hidden = hidden from the small size up). ?>
-                            <p class="wrap-anywhere mt-1 text-sm opacity-80 sm:hidden">@<?= e($row['MakerName']) ?> · <?= e($row['ShortReason']) ?> · <?= e($row['ReportedText']) ?></p>
-                        </th>
-                        <td class="hidden sm:table-cell"><a href="<?= e(url('admin-user', ['id' => $row['MakerID']])) ?>" class="hover:underline">@<?= e($row['MakerName']) ?></a></td>
-                        <td class="hidden max-w-xs wrap-anywhere sm:table-cell"><?= e($row['ShortReason']) ?></td>
-                        <td class="hidden sm:table-cell">@<?= e($row['ReporterName']) ?></td>
-                        <td class="hidden whitespace-nowrap sm:table-cell"><?= e($row['ReportedText']) ?></td>
-                        <td class="text-right">
-                            <a href="<?= e(url('admin-report', ['id' => $row['ReportID']])) ?>" class="btn btn-sm btn-primary rounded-full" aria-label="Review the report about <?= e($row['Kind']) ?> <?= e($row['ThingText']) ?>">Review</a>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
+    <?php // One card for each open report (the same look as the Daisy design). The title opens the report page. ?>
+    <ul class="space-y-4" aria-label="Open reports">
+        <?php foreach ($rows as $row): ?>
+            <li class="tbh-card p-5">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="badge badge-outline"><?= e($row['Kind']) ?></span>
+                    <span class="badge badge-primary">Open</span>
+                    <span class="text-sm opacity-80">reported by @<?= e($row['ReporterName']) ?> · <?= e($row['ReportedText']) ?></span>
+                </div>
+                <p class="wrap-anywhere mt-2 font-display text-xl font-semibold"><a href="<?= e(url('admin-report', ['id' => $row['ReportID']])) ?>" class="hover:underline"><?= e($row['ThingText']) ?></a></p>
+                <p class="mt-1 text-sm opacity-80">Made by <a href="<?= e(url('admin-user', ['id' => $row['MakerID']])) ?>" class="link link-hover">@<?= e($row['MakerName']) ?></a></p>
+                <p class="wrap-anywhere mt-1 opacity-80">Reason: <?= e($row['ShortReason']) ?></p>
+
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <?php // Remove needs a reason for the maker, so this button opens the report page at the remove box. A profile has nothing to remove. ?>
+                    <?php if ($row['Kind'] !== 'Profile'): ?>
+                        <a href="<?= e(url('admin-report', ['id' => $row['ReportID']])) ?>#remove" class="btn btn-sm btn-error rounded-full">Remove + tell the maker why</a>
+                    <?php endif; ?>
+                    <?php // Keep needs nothing more, so it is a small form of its own: one click closes the report. ?>
+                    <form method="post" action="<?= e(url('admin-report', ['id' => $row['ReportID']])) ?>">
+                        <?= csrf_field() ?>
+                        <button type="submit" name="action" value="keep" class="btn btn-sm rounded-full">Keep + close report</button>
+                    </form>
+                </div>
+            </li>
+        <?php endforeach; ?>
+    </ul>
 
     <?php // Previous / Next page, like the other admin lists. ?>
     <nav class="flex items-center justify-between gap-3" aria-label="Pages of the reports">

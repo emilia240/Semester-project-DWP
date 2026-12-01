@@ -66,7 +66,7 @@ if ($isPost) {
         <?php // A report about a profile has nothing to remove: the admin uses the Users page (ban or block) for that. ?>
         <?php if ($isPost || $isComment): ?>
             <hr class="border-base-300">
-            <form method="post" action="<?= e(url('admin-report', ['id' => $report['ReportID']])) ?>" class="space-y-3">
+            <form method="post" action="<?= e(url('admin-report', ['id' => $report['ReportID']])) ?>" class="space-y-3" id="remove">
                 <?= csrf_field() ?>
                 <label class="block">
                     <span class="mb-1 block font-bold">Remove it and tell @<?= e($report['MakerName']) ?> why</span>
