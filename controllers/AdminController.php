@@ -38,7 +38,7 @@ class AdminController extends BaseController
 
     public function index(): void
     {
-        // The model counts members, posts, comments and so on. The controller only hands the numbers to the view.
+        // The model counts members, posts and reports. The controller only hands the numbers to the view.
         $admin   = new AdminModel($this->db);
         $numbers = $admin->dashboardNumbers();
 

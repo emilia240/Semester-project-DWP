@@ -1,7 +1,7 @@
 <?php
 /*
 Admin area: the dashboard (inside the admin layout: partials/admin_open and admin_close). Needs: $user (an admin; index.php already refused everybody else),
-$numbers (members, banned, posts, drafts, comments, reports), $openReports (the oldest 5 open reports, with Kind, ThingText, ShortReason and ReportedText ready), $maker (the maker of the week, or null), $coolest (a list of posts) and $hot (a list of posts).
+$numbers (members, banned, posts, reports), $openReports (the oldest 5 open reports, with Kind, ThingText, ShortReason and ReportedText ready), $maker (the maker of the week, or null), $coolest (a list of posts) and $hot (a list of posts).
 Everything from the database goes through e().
 */
 

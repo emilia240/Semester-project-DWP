@@ -33,11 +33,8 @@ class AdminModel
         // NULL in BannedUntil means "blocked for good", so it counts too.
         $numbers['banned'] = $this->countOf('SELECT COUNT(*) FROM `User` WHERE `IsBanned` = 1 AND (`BannedUntil` IS NULL OR `BannedUntil` > NOW())');
 
-        // Published posts (IsDraft = 0), including posts by banned makers, and drafts (IsDraft = 1).
-        $numbers['posts']  = $this->countOf('SELECT COUNT(*) FROM `Post` WHERE `IsDraft` = 0');
-        $numbers['drafts'] = $this->countOf('SELECT COUNT(*) FROM `Post` WHERE `IsDraft` = 1');
-
-        $numbers['comments'] = $this->countOf('SELECT COUNT(*) FROM `Comment`');
+        // Published posts (IsDraft = 0), including posts by banned makers.
+        $numbers['posts'] = $this->countOf('SELECT COUNT(*) FROM `Post` WHERE `IsDraft` = 0');
 
         // Reports that nobody has handled yet.
         $numbers['reports'] = $this->countOf('SELECT COUNT(*) FROM `Report` WHERE `Status` = \'open\'');
