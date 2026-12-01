@@ -42,7 +42,12 @@ class AdminController extends BaseController
         $posts   = new PostModel($this->db);
         $maker   = $posts->makerOfTheWeek();   // one row, or null when nobody has likes or saves this week
         $coolest = $posts->coolest();          // up to 4 posts with the most likes this week
-        $hot     = $posts->hot(5);             // the 5 posts at the top of the hot feed
+        $hot     = $posts->hot(4);             // the 4 posts at the top of the hot feed
+
+        // The small photo card wants the maker's name in a field called AuthorUsername. The maker row calls it Username, so we copy it.
+        if ($maker !== null) {
+            $maker['AuthorUsername'] = $maker['Username'];
+        }
 
         $this->render('admin/index', [
             'title'   => 'Admin area',

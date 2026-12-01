@@ -59,16 +59,18 @@ $boxes = [
     </section>
 
     <?php // What visitors see on the front page right now. Nobody picks these posts: the database views choose them, so there is nothing to edit here. ?>
-    <section class="tbh-card space-y-5 p-5" aria-labelledby="front-h">
+    <section class="tbh-card space-y-8 p-5" aria-labelledby="front-h">
         <div>
             <h3 id="front-h" class="text-xl font-semibold">On the front page now</h3>
-            <p class="mt-1 text-sm opacity-80">These are chosen automatically from the likes and comments. You cannot pick them, but you can remove a post (Posts) or ban its maker (Users).</p>
+            <p class="mt-1 text-sm opacity-80">These are chosen automatically from the likes, comments and saves. You cannot pick them, but you can remove a post (Posts) or ban its maker (Users).</p>
         </div>
 
         <div>
             <h4 class="font-bold">Maker of the week</h4>
             <?php if ($maker !== null): ?>
-                <p class="wrap-anywhere mt-1"><a href="<?= e(url('post', ['id' => $maker['PostID']])) ?>" class="link link-primary"><?= e($maker['PostTitle']) ?></a> by @<?= e($maker['Username']) ?></p>
+                <div class="mt-3 columns-2 gap-5 md:columns-3 lg:columns-4">
+                    <?php partial('mini_card', ['p' => $maker, 'label' => 'Maker of the week', 'labelClass' => 'badge-primary', 'postOrigin' => []]); ?>
+                </div>
             <?php else: ?>
                 <p class="mt-1 opacity-80">Nobody yet. A maker needs likes or saves this week.</p>
             <?php endif; ?>
@@ -77,18 +79,19 @@ $boxes = [
         <div>
             <h4 class="font-bold">Coolest this week</h4>
             <?php if (count($coolest) > 0): ?>
-                <ol class="mt-1 list-inside list-decimal space-y-1">
+                <div class="mt-3 columns-2 gap-5 md:columns-3 lg:columns-4">
                     <?php foreach ($coolest as $one): ?>
                         <?php
-                        // "1 like" but "2 likes" and "0 likes".
+                        // The small label on the photo: "1 like" but "2 likes" and "0 likes".
                         $likeWord = 'likes';
                         if ((int)$one['LikeCount'] === 1) {
                             $likeWord = 'like';
                         }
+                        $likeLabel = (int)$one['LikeCount'] . ' ' . $likeWord;
                         ?>
-                        <li class="wrap-anywhere"><a href="<?= e(url('post', ['id' => $one['PostID']])) ?>" class="link link-primary"><?= e($one['PostTitle']) ?></a> by @<?= e($one['AuthorUsername']) ?> <span class="opacity-80">· <?= (int)$one['LikeCount'] ?> <?= e($likeWord) ?></span></li>
+                        <?php partial('mini_card', ['p' => $one, 'label' => $likeLabel, 'postOrigin' => []]); ?>
                     <?php endforeach; ?>
-                </ol>
+                </div>
             <?php else: ?>
                 <p class="mt-1 opacity-80">None yet. No post got a like this week.</p>
             <?php endif; ?>
@@ -97,18 +100,19 @@ $boxes = [
         <div>
             <h4 class="font-bold">Top of the hot feed</h4>
             <?php if (count($hot) > 0): ?>
-                <ol class="mt-1 list-inside list-decimal space-y-1">
+                <div class="mt-3 columns-2 gap-5 md:columns-3 lg:columns-4">
                     <?php foreach ($hot as $one): ?>
                         <?php
-                        // "1 like" but "2 likes" and "0 likes".
+                        // The small label on the photo: "1 like" but "2 likes" and "0 likes".
                         $likeWord = 'likes';
                         if ((int)$one['LikeCount'] === 1) {
                             $likeWord = 'like';
                         }
+                        $likeLabel = (int)$one['LikeCount'] . ' ' . $likeWord;
                         ?>
-                        <li class="wrap-anywhere"><a href="<?= e(url('post', ['id' => $one['PostID']])) ?>" class="link link-primary"><?= e($one['PostTitle']) ?></a> by @<?= e($one['AuthorUsername']) ?> <span class="opacity-80">· <?= (int)$one['LikeCount'] ?> <?= e($likeWord) ?></span></li>
+                        <?php partial('mini_card', ['p' => $one, 'label' => $likeLabel, 'postOrigin' => []]); ?>
                     <?php endforeach; ?>
-                </ol>
+                </div>
             <?php else: ?>
                 <p class="mt-1 opacity-80">No posts yet.</p>
             <?php endif; ?>
