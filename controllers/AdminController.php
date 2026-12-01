@@ -33,6 +33,10 @@ class AdminController extends BaseController
         $admin   = new AdminModel($this->db);
         $numbers = $admin->dashboardNumbers();
 
+        // The oldest 5 open reports, for the "Needs your attention" box. The button under them leads to all of them.
+        $openRows    = $admin->listOpenReports(5, 0);
+        $openReports = $this->reportRowsForView($openRows);
+
         // What is on the front page NOW. These are the same PostModel methods the front page uses, so the admin sees exactly what visitors see.
         // Nobody chooses these posts: the SQL views hot_posts, sticky_posts and maker_of_the_week do (see sql/03_views_triggers.sql).
         $posts   = new PostModel($this->db);
@@ -43,6 +47,7 @@ class AdminController extends BaseController
         $this->render('admin/index', [
             'title'   => 'Admin area',
             'numbers' => $numbers,
+            'openReports' => $openReports,
             'maker'   => $maker,
             'coolest' => $coolest,
             'hot'     => $hot,
@@ -505,25 +510,8 @@ class AdminController extends BaseController
             $atPageLimit = true;
         }
 
-        // The texts for the table: what kind of thing it is, a short text of it, a link to it, the date and a short reason.
-        $shown = [];
-        foreach ($rows as $oneReport) {
-            $oneReport['ReportedText'] = date('j M Y', strtotime($oneReport['CreatedAt']));
-            $oneReport['ShortReason']  = $this->shorten($oneReport['Reason'], 100);
-
-            if ($oneReport['PostID'] !== null) {
-                $oneReport['Kind']      = 'Post';
-                $oneReport['ThingText'] = $oneReport['PostTitle'];
-            } elseif ($oneReport['CommentID'] !== null) {
-                $oneReport['Kind']      = 'Comment';
-                $oneReport['ThingText'] = $this->shorten($oneReport['CommentText'], 100);
-            } else {
-                $oneReport['Kind']      = 'Profile';
-                $oneReport['ThingText'] = '@' . $oneReport['MakerName'];
-            }
-
-            $shown[] = $oneReport;
-        }
+        // The texts for the list: what kind of thing it is, a short text of it, the date and a short reason.
+        $shown = $this->reportRowsForView($rows);
 
         $this->render('admin/reports', [
             'title'       => 'Admin: reports',
@@ -639,6 +627,31 @@ class AdminController extends BaseController
             flash_set('warning', 'The ' . $kind . ' was removed, but the e-mail to @' . $makerName . ' could not be sent.');
         }
         redirect_to(url('admin-reports'));
+    }
+
+    // Gives every report row the words the pages need: Kind (Post, Comment or Profile), ThingText (what was reported, short),
+    // ShortReason and ReportedText (the date). The dashboard and the Reports list both use it, so the words are made in ONE place.
+    private function reportRowsForView(array $rows): array
+    {
+        $shown = [];
+        foreach ($rows as $oneReport) {
+            $oneReport['ReportedText'] = date('j M Y', strtotime($oneReport['CreatedAt']));
+            $oneReport['ShortReason']  = $this->shorten($oneReport['Reason'], 100);
+
+            if ($oneReport['PostID'] !== null) {
+                $oneReport['Kind']      = 'Post';
+                $oneReport['ThingText'] = $oneReport['PostTitle'];
+            } elseif ($oneReport['CommentID'] !== null) {
+                $oneReport['Kind']      = 'Comment';
+                $oneReport['ThingText'] = $this->shorten($oneReport['CommentText'], 100);
+            } else {
+                $oneReport['Kind']      = 'Profile';
+                $oneReport['ThingText'] = '@' . $oneReport['MakerName'];
+            }
+
+            $shown[] = $oneReport;
+        }
+        return $shown;
     }
 
     // The first characters of a text, with … at the end when it was cut. (mb_ = counts characters, not bytes, so æ, ø and å count as one each.)

@@ -1,7 +1,7 @@
 <?php
 /*
 Admin area: the dashboard (inside the admin layout: partials/admin_open and admin_close). Needs: $user (an admin; index.php already refused everybody else),
-$numbers (members, banned, posts, drafts, comments, reports), $maker (the maker of the week, or null), $coolest (a list of posts) and $hot (a list of posts).
+$numbers (members, banned, posts, drafts, comments, reports), $openReports (the oldest 5 open reports, with Kind, ThingText, ShortReason and ReportedText ready), $maker (the maker of the week, or null), $coolest (a list of posts) and $hot (a list of posts).
 Everything from the database goes through e().
 */
 
@@ -18,8 +18,6 @@ $boxes = [
     'members'  => 'Members',
     'banned'   => 'Banned or blocked now',
     'posts'    => 'Published posts',
-    'drafts'   => 'Drafts',
-    'comments' => 'Comments',
     'reports'  => 'Open reports',
 ];
 ?>
@@ -27,19 +25,8 @@ $boxes = [
 
     <h2 class="sr-only">Dashboard</h2>
 
-    <?php // The first thing the admin should see: is anything waiting? ?>
-    <section class="tbh-card p-5" aria-labelledby="attention-h">
-        <h3 id="attention-h" class="text-xl font-semibold">Needs your attention</h3>
-        <?php if ($reportCount > 0): ?>
-            <p class="mt-2"><?= e($reportText) ?></p>
-            <a href="<?= e(url('admin-reports')) ?>" class="btn btn-primary mt-3 rounded-full"><?= icon('flag', 16) ?> Review the reports</a>
-        <?php else: ?>
-            <p class="mt-2 opacity-80">Nothing needs your attention. There are no open reports.</p>
-        <?php endif; ?>
-    </section>
-
     <?php // One box for each number. A list of boxes is easy to extend later. ?>
-    <ul class="grid grid-cols-2 gap-4 sm:grid-cols-3" aria-label="The site in numbers">
+    <ul class="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-label="The site in numbers">
         <?php foreach ($boxes as $key => $label): ?>
             <li class="tbh-card p-5">
                 <p class="font-display text-4xl font-semibold"><?= (int)$numbers[$key] ?></p>
@@ -47,6 +34,29 @@ $boxes = [
             </li>
         <?php endforeach; ?>
     </ul>
+
+    <?php // Then: is anything waiting? The oldest open reports are listed here, so the admin sees what they are about. ?>
+    <section class="tbh-card p-5" aria-labelledby="attention-h">
+        <h3 id="attention-h" class="text-xl font-semibold">Needs your attention</h3>
+        <?php if ($reportCount > 0): ?>
+            <p class="mt-2"><?= e($reportText) ?></p>
+            <ul class="mt-3 divide-y divide-base-300">
+                <?php foreach ($openReports as $one): ?>
+                    <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                        <?= icon('flag', 16) ?>
+                        <span class="wrap-anywhere"><strong><?= e($one['Kind']) ?></strong> reported by @<?= e($one['ReporterName']) ?>: <a href="<?= e(url('admin-report', ['id' => $one['ReportID']])) ?>" class="link link-hover"><?= e($one['ThingText']) ?></a></span>
+                        <span class="wrap-anywhere text-sm opacity-80">Reason: <?= e($one['ShortReason']) ?> · <?= e($one['ReportedText']) ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <?php if ($reportCount > count($openReports)): ?>
+                <p class="mt-2 text-sm opacity-80">The oldest <?= count($openReports) ?> are listed here.</p>
+            <?php endif; ?>
+            <a href="<?= e(url('admin-reports')) ?>" class="btn btn-primary mt-3 rounded-full"><?= icon('flag', 16) ?> Review the reports</a>
+        <?php else: ?>
+            <p class="mt-2 opacity-80">Nothing needs your attention. There are no open reports.</p>
+        <?php endif; ?>
+    </section>
 
     <?php // What visitors see on the front page right now. Nobody picks these posts: the database views choose them, so there is nothing to edit here. ?>
     <section class="tbh-card space-y-5 p-5" aria-labelledby="front-h">
