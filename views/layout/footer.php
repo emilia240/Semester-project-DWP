@@ -12,10 +12,14 @@
             <p class="mt-4 font-hand text-2xl text-accent">Made slowly, by hand.</p>
         </div>
 
+        <?php // Like the daisy design: a member sees Hot feed and Boards (the two tabs of the home page), everybody sees Explore. Challenge and Saved come when those pages are built. ?>
         <nav aria-label="Explore">
             <h2 class="font-sans text-xs font-bold uppercase tracking-widest opacity-80">Explore</h2>
             <ul class="mt-3 space-y-2">
-                <li><a class="link link-hover" href="<?= e(url('home')) ?>">Home</a></li>
+                <?php if ($user !== null): ?>
+                    <li><a class="link link-hover" href="<?= e(url('home')) ?>">Hot feed</a></li>
+                    <li><a class="link link-hover" href="<?= e(url('home', ['tab' => 'boards'])) ?>">Boards</a></li>
+                <?php endif; ?>
                 <li><a class="link link-hover" href="<?= e(url('explore')) ?>">Explore</a></li>
             </ul>
         </nav>
@@ -28,8 +32,12 @@
                     <li><a class="link link-hover" href="<?= e(url('join')) ?>">Join us</a></li>
                     <li><a class="link link-hover" href="<?= e(url('login')) ?>">Log in</a></li>
                 <?php else: ?>
-                    <li><a class="link link-hover" href="<?= e(url('profile')) ?>">My profile</a></li>
+                    <li><a class="link link-hover" href="<?= e(url('profile')) ?>">Profile</a></li>
                     <li><a class="link link-hover" href="<?= e(url('edit-profile')) ?>">Settings</a></li>
+                    <?php // Only an admin sees this link. The admin pages are protected in PHP as well, so hiding the link is only for tidiness. ?>
+                    <?php if ($user['RoleName'] === 'admin'): ?>
+                        <li><a class="link link-hover" href="<?= e(url('admin')) ?>">Admin dashboard</a></li>
+                    <?php endif; ?>
                 <?php endif; ?>
             </ul>
         </nav>
