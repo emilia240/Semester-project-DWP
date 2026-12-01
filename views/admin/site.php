@@ -22,14 +22,14 @@ Everything from the database goes through e().
 
             <label class="block">
                 <span class="mb-1 block font-bold">Description of the site</span>
-                <span class="mb-2 block text-sm opacity-80">A few sentences about what the site is. Up to 600 characters.</span>
+                <span class="mb-2 block text-sm opacity-80">A few sentences about what the site is. A blank line starts a new paragraph. Up to 600 characters.</span>
                 <textarea id="field-description" class="textarea textarea-bordered w-full <?= field_class($errors, 'description') ?>" name="description" rows="4" required maxlength="600"<?= field_attrs($errors, 'description') ?>><?= e($values['description']) ?></textarea>
                 <?= field_error($errors, 'description') ?>
             </label>
 
             <label class="block">
                 <span class="mb-1 block font-bold">Rules and regulations</span>
-                <span class="mb-2 block text-sm opacity-80">Members read these in join step 3. A blank line starts a new rule. The first line of a rule is its title, the lines after it explain it. Up to 4000 characters.</span>
+                <span class="mb-2 block text-sm opacity-80">Members read these in join step 3, and on the Guidelines page. A blank line starts a new rule. The first line of a rule is its title, the lines after it explain it. Up to 4000 characters.</span>
                 <textarea id="field-rules" class="textarea textarea-bordered w-full <?= field_class($errors, 'rules') ?>" name="rules" rows="14" required maxlength="4000"<?= field_attrs($errors, 'rules') ?>><?= e($values['rules']) ?></textarea>
                 <?= field_error($errors, 'rules') ?>
             </label>
@@ -59,7 +59,7 @@ Everything from the database goes through e().
                 <a class="btn btn-xs rounded-full" href="#field-description"><?= icon('pencil', 12) ?> Edit text</a>
             </li>
             <li class="flex items-center justify-between gap-3 py-3">
-                <a class="hover:underline" href="<?= e(url('about')) ?>#rules">Community guidelines</a>
+                <a class="hover:underline" href="<?= e(url('guidelines')) ?>">Community guidelines</a>
                 <a class="btn btn-xs rounded-full" href="#field-rules"><?= icon('pencil', 12) ?> Edit text</a>
             </li>
             <li class="flex items-center justify-between gap-3 py-3">
@@ -67,7 +67,7 @@ Everything from the database goes through e().
                 <a class="btn btn-xs rounded-full" href="<?= e(url('admin-faq')) ?>"><?= icon('pencil', 12) ?> Edit text</a>
             </li>
             <li class="flex items-center justify-between gap-3 py-3">
-                <a class="hover:underline" href="<?= e(url('about')) ?>#contact">Contact</a>
+                <a class="hover:underline" href="<?= e(url('contact')) ?>">Contact</a>
                 <a class="btn btn-xs rounded-full" href="#field-email"><?= icon('pencil', 12) ?> Edit text</a>
             </li>
             <?php foreach ($legalPages as $legal): ?>

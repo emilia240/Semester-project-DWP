@@ -1,24 +1,32 @@
 <?php
 /*
-The public page "About, rules and contact". Needs: $description, $rules, $email, $phone ('' = none), $phoneLink (digits and + only).
-All texts are written by the admin, so every one goes through e(). The rules keep their line breaks (whitespace-pre-line).
+The public page "About". Needs: $paragraphs (the description of the site, cut at blank lines).
+The text is written by the admin, so every piece goes through e(). The two buttons lead to the Guidelines and the Contact page.
 */
 ?>
-<section class="mx-auto max-w-3xl px-4 pb-16 pt-12 sm:px-8">
-    <p class="font-hand text-4xl text-accent">About us</p>
-    <h1 class="mt-1 text-5xl font-semibold">About <?= e(site_name()) ?></h1>
-    <p class="mt-6 text-lg leading-relaxed opacity-90"><?= e($description) ?></p>
+<section class="mx-auto max-w-3xl px-4 pb-20 pt-12">
+    <p class="font-hand text-3xl text-accent"><?= e(site_name()) ?></p>
+    <h1 class="mt-1 text-5xl font-semibold sm:text-6xl">About <?= e(site_name()) ?></h1>
+    <p class="mt-4 text-xl opacity-80">A calm place for work made by human hands.</p>
 
-    <h2 class="mt-12 text-3xl font-semibold" id="rules">Rules and regulations</h2>
-    <div class="tbh-card mt-4 p-6">
-        <p class="whitespace-pre-line leading-relaxed"><?= e($rules) ?></p>
+    <div class="mt-10 space-y-5 text-lg leading-relaxed">
+        <?php foreach ($paragraphs as $paragraph): ?>
+            <?php
+            // A piece with nothing in it (from an extra blank line) is skipped.
+            if (trim($paragraph) === '') {
+                continue;
+            }
+            ?>
+            <p class="wrap-anywhere whitespace-pre-line"><?= e(trim($paragraph)) ?></p>
+        <?php endforeach; ?>
     </div>
 
-    <h2 class="mt-12 text-3xl font-semibold" id="contact">Contact</h2>
-    <ul class="mt-4 space-y-2">
-        <li>E-mail: <a class="link link-primary" href="mailto:<?= e($email) ?>"><?= e($email) ?></a></li>
-        <?php if ($phone !== ''): ?>
-            <li>Phone: <a class="link link-primary" href="tel:<?= e($phoneLink) ?>"><?= e($phone) ?></a></li>
+    <div class="mt-10 flex flex-wrap gap-3">
+        <?php // $user is null for a visitor. The Join button is only for visitors. ?>
+        <?php if ($user === null): ?>
+            <a href="<?= e(url('join')) ?>" class="btn btn-primary rounded-full">Join the platform <?= icon('arrow', 18) ?></a>
         <?php endif; ?>
-    </ul>
+        <a href="<?= e(url('guidelines')) ?>" class="btn btn-outline rounded-full">Read the guidelines</a>
+        <a href="<?= e(url('contact')) ?>" class="btn btn-outline rounded-full">Contact us</a>
+    </div>
 </section>

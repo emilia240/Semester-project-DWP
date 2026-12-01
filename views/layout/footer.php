@@ -42,14 +42,13 @@
             </ul>
         </nav>
 
-        <?php // Guidelines and Contact are parts of the About page (the rules and the contact information the admin edits). ?>
         <nav aria-label="About the site">
             <h2 class="font-sans text-xs font-bold uppercase tracking-widest opacity-80">The site</h2>
             <ul class="mt-3 space-y-2">
                 <li><a class="link link-hover" href="<?= e(url('about')) ?>">About</a></li>
-                <li><a class="link link-hover" href="<?= e(url('about')) ?>#rules">Guidelines</a></li>
+                <li><a class="link link-hover" href="<?= e(url('guidelines')) ?>">Guidelines</a></li>
                 <li><a class="link link-hover" href="<?= e(url('faq')) ?>">FAQ</a></li>
-                <li><a class="link link-hover" href="<?= e(url('about')) ?>#contact">Contact</a></li>
+                <li><a class="link link-hover" href="<?= e(url('contact')) ?>">Contact</a></li>
             </ul>
         </nav>
 
