@@ -5,7 +5,8 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
 (route access 'admin'). More admin tools (users, ban, posts, comments, reports) come step by step.
 
   index   the dashboard: what needs attention (open reports), the numbers of the site and what is on the front page now
-  site    edit the site description, the rules and the contact information (GET shows the form, POST saves it)
+  site    edit the site description, the rules and the contact information, and the list of pages (GET shows the form, POST saves it)
+  infoPage  edit ONE legal page: Terms, Privacy, Cookies or Copyright (GET shows the form, POST saves it)
   users   the list of all users, 12 on a page, with a search
   user    ONE user: his details and the buttons ban for 7 days, block for good and unban (GET shows, POST does it)
   posts   the list of all published posts, 12 on a page, with a search, and the button delete (GET shows, POST deletes)
@@ -22,6 +23,8 @@ class AdminController extends BaseController
     private const COMMENTS_PER_PAGE = 12;  // And again for the comments.
     private const REPORTS_PER_PAGE = 12;   // And again for the reports.
     private const MAX_WHY        = 500;    // The longest reason the admin can write for the maker.
+    private const MAX_PAGE_TITLE = 80;     // The longest title of a legal page (the column holds 80).
+    private const MAX_PAGE_BODY  = 8000;   // The longest text of a legal page.
     private const MAX_PAGE       = 9999;   // Limits the OFFSET used by a page number from the address.
     private const MAX_SEARCH     = 50;     // The most characters a search may have.
     private const BAN_DAYS       = 7;      // "Ban" lasts 7 days. "Block" has no end.
@@ -125,7 +128,83 @@ class AdminController extends BaseController
             }
         }
 
-        $this->render('admin/site', ['title' => 'Admin: site texts', 'values' => $values, 'errors' => $errors]);
+        // Read all four legal pages in one query, then put them in the order of the slug list.
+        $infoPages = new InfoPageModel($this->db);
+        $rows = $infoPages->listPages();
+        $pagesBySlug = [];
+        foreach ($rows as $oneRow) {
+            $pagesBySlug[$oneRow['PageSlug']] = $oneRow;
+        }
+        $legalPages = [];
+        foreach (InfoPageModel::SLUGS as $oneSlug) {
+            if (isset($pagesBySlug[$oneSlug])) {
+                $legalPages[] = $pagesBySlug[$oneSlug];
+            }
+        }
+
+        $this->render('admin/site', ['title' => 'Admin: site info and pages', 'values' => $values, 'errors' => $errors, 'legalPages' => $legalPages]);
+    }
+
+    // =================================================================
+    //   One legal page (Terms, Privacy, Cookies, Copyright): the admin edits its title and its text
+    // =================================================================
+    public function infoPage(): void
+    {
+        // The name comes from the address, so the model checks it against its own list of four names.
+        $slug = '';
+        if (isset($_GET['slug']) && is_string($_GET['slug'])) {
+            $slug = $_GET['slug'];
+        }
+
+        $infoPages = new InfoPageModel($this->db);
+        $saved     = $infoPages->find($slug);
+
+        // Not one of the four pages (or the row is missing): back to the list with a message.
+        if ($saved === null) {
+            flash_set('error', 'That page does not exist.');
+            redirect_to(url('admin-site'));
+        }
+
+        $errors = [];
+
+        // The form starts with the saved title and text.
+        $values = [
+            'title' => $saved['PageTitle'],
+            'body'  => $saved['PageBody'],
+        ];
+
+        if (is_post()) {
+            // Step 1: is the form really from our own page? (CSRF token)
+            if (!csrf_check()) {
+                $errors['form'] = 'The form expired. Please try again.';
+            } else {
+                // Step 2: read the fields. A text box sends Windows line breaks (\r\n). We keep plain \n, so a blank line is always "\n\n".
+                $values['title'] = post_str('title');
+                $values['body']  = str_replace(["\r\n", "\r"], "\n", post_str('body'));
+
+                // Step 3: check on the server (the form attributes can be removed in the browser).
+                if ($values['title'] === '' || mb_strlen($values['title']) > self::MAX_PAGE_TITLE) {
+                    $errors['title'] = 'The title must be 1-' . self::MAX_PAGE_TITLE . ' characters.';
+                }
+                if ($values['body'] === '' || mb_strlen($values['body']) > self::MAX_PAGE_BODY) {
+                    $errors['body'] = 'The text must be 1-' . self::MAX_PAGE_BODY . ' characters.';
+                }
+
+                // Step 4: no errors = save, then show the form again with a message (Post, Redirect, Get).
+                if (count($errors) === 0) {
+                    $infoPages->update($slug, $values['title'], $values['body']);
+                    flash_set('success', 'The page was saved.');
+                    redirect_to(url('admin-page', ['slug' => $slug]));
+                }
+            }
+        }
+
+        $this->render('admin/info_page', [
+            'title'  => 'Admin: ' . $saved['PageTitle'],
+            'slug'   => $slug,
+            'values' => $values,
+            'errors' => $errors,
+        ]);
     }
 
     // =================================================================
