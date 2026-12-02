@@ -1,6 +1,6 @@
 <?php
 /* "Forgot password", step 2: choose a new password. Needs: $error (text or ''), $rawToken (the token from the link, kept in the form's address). */
-partial('auth_open');
+partial('auth_open', ['picture' => $authPicture]);
 ?>
 <h1 class="text-5xl font-semibold">Choose a new password</h1>
 <p class="mt-3 text-lg opacity-80">At least 8 characters, with a letter and a number.</p>

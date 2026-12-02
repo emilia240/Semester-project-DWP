@@ -3,7 +3,7 @@
 Join step 3: show the saved community guidelines as cards and ask the member to agree.
 The controller prepares the cards and checks the agreement even when JavaScript is off.
 */
-partial('auth_open');
+partial('auth_open', ['picture' => $authPicture]);
 ?>
 <div class="flex items-center justify-between text-xs font-bold uppercase tracking-widest opacity-80"><span>Community guidelines</span><span>Step 3 of 3</span></div>
 <progress class="progress progress-secondary mt-3 w-full" value="100" max="100" aria-label="Step 3 of 3"></progress>

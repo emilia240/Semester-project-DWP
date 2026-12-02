@@ -28,6 +28,19 @@ abstract class BaseController
     // Show a view inside the layout. The user and page name are handed to the view automatically.
     protected function render(string $view, array $vars = []): void
     {
+        // Split screens show the maker's picture. The model uses the controller's existing connection.
+        if (isset($vars['layout']) && $vars['layout'] === 'split') {
+            $authPicture = null;
+            try {
+                $posts = new PostModel($this->db);
+                $authPicture = $posts->makerOfTheWeek();
+            } catch (PDOException $e) {
+                // Keep the doodles if this picture lookup fails, and record the reason for the developer.
+                error_log('auth picture: ' . $e->getMessage());
+            }
+            $vars['authPicture'] = $authPicture;
+        }
+
         render($view, $vars + ['user' => $this->user, 'page' => $this->page]);
     }
 

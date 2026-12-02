@@ -1,6 +1,6 @@
 <?php
 /* "Forgot password", step 1. Needs: $email (what was typed). */
-partial('auth_open');
+partial('auth_open', ['picture' => $authPicture]);
 ?>
 <h1 class="text-5xl font-semibold">Forgot your password?</h1>
 <p class="mt-3 text-lg opacity-80">It happens to the best of us. Tell us your e-mail and we will send you a link. It works for <?= (int)RESET_TOKEN_HOURS ?> hour and only once.</p>

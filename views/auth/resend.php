@@ -1,6 +1,6 @@
 <?php
 /* "Send me a new link" (for a confirmation link that is lost or too old). Needs: $email (what was typed). */
-partial('auth_open');
+partial('auth_open', ['picture' => $authPicture]);
 ?>
 <h1 class="text-5xl font-semibold">Send me a new link</h1>
 <p class="mt-3 text-lg opacity-80">Type the e-mail you signed up with and we will send a fresh confirmation link.</p>

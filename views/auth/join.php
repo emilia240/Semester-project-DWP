@@ -3,7 +3,7 @@
 Join us (sign up). Needs: $errors (field name => message), $old (what was typed before; never the passwords).
 Every rule is checked again in PHP (AuthController::join), the HTML attributes are only a convenience.
 */
-partial('auth_open');
+partial('auth_open', ['picture' => $authPicture]);
 ?>
 <?php // The first step uses the same progress bar as the two later join steps. ?>
 <div class="flex items-center justify-between text-xs font-bold uppercase tracking-widest opacity-80"><span>Create account</span><span>Step 1 of 3</span></div>

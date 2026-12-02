@@ -1,6 +1,6 @@
 <?php
 /* Log in. Needs: $error (text or ''), $email (what was typed), $showResend (show the "send me a new link" link). */
-partial('auth_open');
+partial('auth_open', ['picture' => $authPicture]);
 ?>
 <h1 class="text-5xl font-semibold">Welcome back.</h1>
 <p class="mt-3 text-lg opacity-80">Pick up where you left off. Your needles are where you left them.</p>

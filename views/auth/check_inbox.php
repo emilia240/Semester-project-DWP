@@ -1,6 +1,6 @@
 <?php
 /* The page after sign-up. The text says "a link" on purpose: it is the same message whatever happened to the e-mail. */
-partial('auth_open');
+partial('auth_open', ['picture' => $authPicture]);
 ?>
 <div class="grid h-20 w-20 place-items-center rounded-full bg-secondary/20 text-4xl" aria-hidden="true">✉️</div>
 <h1 class="mt-6 text-5xl font-semibold">Check your inbox</h1>

@@ -3,7 +3,7 @@
 Join step 2: choose crafts or change saved choices.
 The controller checks every craft ID before saving it. JavaScript updates the hint and button.
 */
-partial('auth_open');
+partial('auth_open', ['picture' => $authPicture]);
 ?>
 <?php // Show progress only while the member is completing the join steps. ?>
 <?php if ($inOnboarding): ?>
