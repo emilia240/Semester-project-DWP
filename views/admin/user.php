@@ -1,10 +1,10 @@
 <?php
 /*
-Admin area: ONE user. Details and the buttons ban for 7 days, block for good and unban.
+Admin area: ONE user. Details and the buttons ban for 7 days, block for good, unban and delete the user.
 Needs: $user (the admin), $target (the user we look at), $isMe (true = the admin looks at himself), $statusText, $joined,
-$banDays (7), $error ('' = no error), $confirmAction (the action to confirm: ban, block or unban, or '' for none),
+$banDays (7), $error ('' = no error), $confirmAction (the action to confirm: ban, block, unban or delete, or '' for none),
 $why (the reason typed before) and $maxWhy (the longest reason).
-Ban and block ask for a reason on the confirmation page: the member gets it in an e-mail. Unban has a short pop-up and no reason.
+Ban and block ask for a reason on the confirmation page: the member gets it in an e-mail. Unban and delete have a short pop-up and no reason.
 Everything from the database goes through e().
 */
 
@@ -65,8 +65,10 @@ $isBlocked = ($isBanned && $target['BannedUntil'] === null);
             <p class="mt-3">Ban @<?= e($target['Username']) ?> for <?= (int)$banDays ?> days?</p>
         <?php elseif ($confirmAction === 'block'): ?>
             <p class="mt-3">Block @<?= e($target['Username']) ?> for good?</p>
-        <?php else: ?>
+        <?php elseif ($confirmAction === 'unban'): ?>
             <p class="mt-3">Unban @<?= e($target['Username']) ?>? They get an e-mail that they can log in again.</p>
+        <?php else: ?>
+            <p class="mt-3">Delete @<?= e($target['Username']) ?> for good? Their posts, comments, likes and pictures are deleted too. This cannot be undone.</p>
         <?php endif; ?>
         <form method="post" action="<?= e(url('admin-user', ['id' => $target['UserID']])) ?>" class="mt-4">
             <?= csrf_field() ?>
@@ -83,8 +85,10 @@ $isBlocked = ($isBanned && $target['BannedUntil'] === null);
                     <button type="submit" class="btn btn-warning rounded-full">Yes, ban and send the e-mail</button>
                 <?php elseif ($confirmAction === 'block'): ?>
                     <button type="submit" class="btn btn-error rounded-full">Yes, block and send the e-mail</button>
-                <?php else: ?>
+                <?php elseif ($confirmAction === 'unban'): ?>
                     <button type="submit" class="btn rounded-full">Yes, unban</button>
+                <?php else: ?>
+                    <button type="submit" class="btn btn-error rounded-full">Yes, delete the user</button>
                 <?php endif; ?>
             </div>
         </form>
@@ -109,5 +113,24 @@ $isBlocked = ($isBanned && $target['BannedUntil'] === null);
         </div>
     <?php endif; ?>
 </div>
+
+<?php // Delete the user: not on your own page, not on an admin, and not while another confirmation is open. ?>
+<?php if (!$isMe && $confirmAction === ''): ?>
+    <div class="tbh-card p-6">
+        <h3 class="text-2xl font-semibold">Delete user</h3>
+        <?php if ($target['RoleName'] === 'admin'): ?>
+            <p class="mt-3">An admin account cannot be deleted here.</p>
+        <?php else: ?>
+            <p class="mt-1 opacity-80">Deletes @<?= e($target['Username']) ?> for good, with all their posts, comments, likes and pictures. This cannot be undone. If you only want to stop them, ban or block them instead.</p>
+            <div class="mt-4">
+                <a href="<?= e(url('admin-user', ['id' => $target['UserID'], 'confirm' => 'delete'])) ?>" class="btn btn-error rounded-full" data-confirm="Delete @<?= e($target['Username']) ?> for good?" data-confirm-text="Their posts, comments, likes and pictures are deleted too. This cannot be undone." data-confirm-yes="Yes, delete the user" data-confirm-form="form-delete">Delete user</a>
+                <form method="post" action="<?= e(url('admin-user', ['id' => $target['UserID']])) ?>" id="form-delete" class="hidden">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="delete">
+                </form>
+            </div>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
 
 <?php partial('admin_close'); ?>

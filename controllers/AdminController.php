@@ -10,7 +10,7 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
   faq     the questions of the FAQ page: the list, add a question, delete a question (GET shows, POST adds or deletes)
   faqEdit  edit ONE FAQ question (GET shows the form, POST saves it)
   users   the list of all users, 12 on a page, with a search
-  user    ONE user: his details and the buttons ban for 7 days, block for good and unban (GET shows, POST does it)
+  user    ONE user: his details and the buttons ban for 7 days, block for good, unban and delete the user (GET shows, POST does it)
   posts   the list of all published posts, 12 on a page, with a search, and the button delete (GET shows, POST deletes)
   comments  the list of all comments (replies too), 12 on a page, with a search, and the button delete (GET shows, POST deletes)
   crafts  the list of the 29 crafts with the number of published posts in each (read only)
@@ -514,6 +514,13 @@ class AdminController extends BaseController
                     $admin->unban((int)$target['UserID']);
                     $sent = send_account_status_email($target['Email'], $target['Username'], 'unban', 0, '');
                     $this->statusChanged($target, 'can log in again', $sent);
+                } elseif ($action === 'delete') {
+                    // Delete the user for good. An admin account is never deleted here (the same rule as "Delete my account").
+                    if ($target['RoleName'] === 'admin') {
+                        $error = 'An admin account cannot be deleted here.';
+                    } else {
+                        $this->deleteTheUser($target);
+                    }
                 } else {
                     // An unknown action, or one that does not fit (for example "ban" for someone who is already banned).
                     $error = 'That did not work. The page may be old: look at the status and try again.';
@@ -524,8 +531,8 @@ class AdminController extends BaseController
         // An action link opens this page again and asks for confirmation (and, for ban and block, for the reason).
         if (!is_post() && isset($_GET['confirm'])) {
             $requestedAction = $_GET['confirm'];
-            // Only our three action names may be shown in the confirmation form.
-            if (is_string($requestedAction) && in_array($requestedAction, ['ban', 'block', 'unban'], true)) {
+            // Only our four action names may be shown in the confirmation form.
+            if (is_string($requestedAction) && in_array($requestedAction, ['ban', 'block', 'unban', 'delete'], true)) {
                 $confirmAction = $requestedAction;
             } else {
                 $error = 'That action is not available.';
@@ -554,6 +561,32 @@ class AdminController extends BaseController
             'why'           => $why,
             'maxWhy'        => self::MAX_WHY,
         ]);
+    }
+
+    // Delete ONE member for good (the admin pressed "Yes, delete"). This function never comes back: it redirects to the list of users.
+    // It does the same as "Delete my account" (AccountController): first the names of the picture files, then the database rows,
+    // then the files. The database removes the posts, comments, likes, follows, notifications and tokens of the member by itself (ON DELETE CASCADE).
+    private function deleteTheUser(array $target): void
+    {
+        $userId = (int)$target['UserID'];
+
+        // Step 1: the names of the picture files (the pictures of the posts and the profile photo). We ask BEFORE the rows are gone.
+        $posts = new PostModel($this->db);
+        $files = $posts->imageFilesOfUser($userId);
+        if ($target['AvatarFile'] !== null) {
+            $files[] = $target['AvatarFile'];
+        }
+
+        // Step 2: delete the member row. The rest goes with it.
+        $users = new UserModel($this->db);
+        $users->deleteUser($userId);
+
+        // Step 3: now delete the picture files from the disk.
+        $uploader = new ImageUploader(ROOT_PATH . '/uploads');
+        $uploader->deleteMany($files);
+
+        flash_set('success', '@' . $target['Username'] . ' and everything they made were deleted.');
+        redirect_to(url('admin-users'));
     }
 
     // After a ban, block or unban: say what was done, say whether the e-mail went out, and go back to the page of the user.
