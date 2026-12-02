@@ -2,7 +2,9 @@
 /*
 Admin area: ONE user. Details and the buttons ban for 7 days, block for good and unban.
 Needs: $user (the admin), $target (the user we look at), $isMe (true = the admin looks at himself), $statusText, $joined,
-$banDays (7), $error ('' = no error) and $confirmAction (the action to confirm without JavaScript).
+$banDays (7), $error ('' = no error), $confirmAction (the action to confirm: ban, block or unban, or '' for none),
+$why (the reason typed before) and $maxWhy (the longest reason).
+Ban and block ask for a reason on the confirmation page: the member gets it in an e-mail. Unban has a short pop-up and no reason.
 Everything from the database goes through e().
 */
 
@@ -58,45 +60,43 @@ $isBlocked = ($isBanned && $target['BannedUntil'] === null);
         <?php // No buttons on your own page. The server also refuses it (AdminController::user). ?>
         <p class="mt-3">This is you. An admin can never ban or block himself, so you can never lock yourself out.</p>
     <?php elseif ($confirmAction !== ''): ?>
-        <?php // This form is shown when JavaScript did not open the confirmation dialog. ?>
+        <?php // The confirmation page. For ban and block it also asks WHY: the member reads it in an e-mail. ?>
         <?php if ($confirmAction === 'ban'): ?>
             <p class="mt-3">Ban @<?= e($target['Username']) ?> for <?= (int)$banDays ?> days?</p>
         <?php elseif ($confirmAction === 'block'): ?>
             <p class="mt-3">Block @<?= e($target['Username']) ?> for good?</p>
         <?php else: ?>
-            <p class="mt-3">Unban @<?= e($target['Username']) ?>?</p>
+            <p class="mt-3">Unban @<?= e($target['Username']) ?>? They get an e-mail that they can log in again.</p>
         <?php endif; ?>
-        <div class="mt-4 flex flex-wrap gap-3">
-            <a href="<?= e(url('admin-user', ['id' => $target['UserID']])) ?>" class="btn rounded-full">Keep it</a>
-            <form method="post" action="<?= e(url('admin-user', ['id' => $target['UserID']])) ?>">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="<?= e($confirmAction) ?>">
+        <form method="post" action="<?= e(url('admin-user', ['id' => $target['UserID']])) ?>" class="mt-4">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="<?= e($confirmAction) ?>">
+            <?php if ($confirmAction === 'ban' || $confirmAction === 'block'): ?>
+                <label class="block">
+                    <span class="mb-1 block font-bold">Why? @<?= e($target['Username']) ?> will read this in an e-mail.</span>
+                    <textarea class="textarea textarea-bordered w-full" name="why" rows="4" maxlength="<?= (int)$maxWhy ?>" required><?= e($why) ?></textarea>
+                </label>
+            <?php endif; ?>
+            <div class="mt-4 flex flex-wrap gap-3">
+                <a href="<?= e(url('admin-user', ['id' => $target['UserID']])) ?>" class="btn rounded-full">Keep it</a>
                 <?php if ($confirmAction === 'ban'): ?>
-                    <button type="submit" class="btn btn-warning rounded-full">Yes, ban</button>
+                    <button type="submit" class="btn btn-warning rounded-full">Yes, ban and send the e-mail</button>
                 <?php elseif ($confirmAction === 'block'): ?>
-                    <button type="submit" class="btn btn-error rounded-full">Yes, block</button>
+                    <button type="submit" class="btn btn-error rounded-full">Yes, block and send the e-mail</button>
                 <?php else: ?>
                     <button type="submit" class="btn rounded-full">Yes, unban</button>
                 <?php endif; ?>
-            </form>
-        </div>
+            </div>
+        </form>
     <?php else: ?>
-        <p class="mt-1 opacity-80">A banned user is sent out when they open a protected page. A ban of <?= (int)$banDays ?> days lifts on its own. A block has no end.</p>
+        <p class="mt-1 opacity-80">A banned user is sent out when they open a protected page. A ban of <?= (int)$banDays ?> days lifts on its own. A block has no end. For a ban or a block you write why, and the user gets an e-mail.</p>
         <div class="mt-4 flex flex-wrap gap-3">
             <?php if (!$isBanned): ?>
-                <a href="<?= e(url('admin-user', ['id' => $target['UserID'], 'confirm' => 'ban'])) ?>" class="btn btn-warning rounded-full" data-confirm="Ban @<?= e($target['Username']) ?> for <?= (int)$banDays ?> days?" data-confirm-text="They cannot log in until the ban ends. The ban lifts on its own." data-confirm-yes="Yes, ban" data-confirm-form="form-ban">Ban for <?= (int)$banDays ?> days</a>
-                <form method="post" action="<?= e(url('admin-user', ['id' => $target['UserID']])) ?>" id="form-ban" class="hidden">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="action" value="ban">
-                </form>
+                <a href="<?= e(url('admin-user', ['id' => $target['UserID'], 'confirm' => 'ban'])) ?>" class="btn btn-warning rounded-full">Ban for <?= (int)$banDays ?> days</a>
             <?php endif; ?>
 
             <?php if (!$isBlocked): ?>
-                <a href="<?= e(url('admin-user', ['id' => $target['UserID'], 'confirm' => 'block'])) ?>" class="btn btn-error rounded-full" data-confirm="Block @<?= e($target['Username']) ?> for good?" data-confirm-text="They will not be able to log in again, until you unban them." data-confirm-yes="Yes, block" data-confirm-form="form-block">Block for good</a>
-                <form method="post" action="<?= e(url('admin-user', ['id' => $target['UserID']])) ?>" id="form-block" class="hidden">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="action" value="block">
-                </form>
+                <a href="<?= e(url('admin-user', ['id' => $target['UserID'], 'confirm' => 'block'])) ?>" class="btn btn-error rounded-full">Block for good</a>
             <?php endif; ?>
 
             <?php if ($isBanned): ?>

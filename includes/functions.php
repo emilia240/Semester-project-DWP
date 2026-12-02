@@ -422,6 +422,35 @@ function send_content_removed_email(string $to, string $username, string $kind, 
     return send_mail($to, 'Your ' . $kind . ' was removed from ' . site_name(), $body);
 }
 
+// Sent when an admin bans, blocks or unbans an account (Admin > Users > Manage). The member reads WHY (not for unban).
+// $kind = 'ban', 'block' or 'unban' (fixed words from our own code). $days = how long the ban is (only used for 'ban').
+// $why = the reason the admin wrote. It only goes in the body, where a line break is fine.
+function send_account_status_email(string $to, string $username, string $kind, int $days, string $why): bool
+{
+    require_once __DIR__ . '/mailer.php';
+
+    $body = "Hi $username,\n\n";
+
+    if ($kind === 'ban') {
+        $subject = 'Your account is banned for ' . $days . ' days - ' . site_name();
+        $body   .= "A moderator of " . site_name() . " banned your account for $days days. You cannot log in until the ban ends.\n\n"
+                 . "The reason from the moderator:\n"
+                 . "$why\n\n"
+                 . "After the ban ends you can log in again. If you think this is a mistake, write to us: " . BASE_URL . '/' . url('contact') . "\n";
+    } elseif ($kind === 'block') {
+        $subject = 'Your account is blocked - ' . site_name();
+        $body   .= "A moderator of " . site_name() . " blocked your account. You cannot log in.\n\n"
+                 . "The reason from the moderator:\n"
+                 . "$why\n\n"
+                 . "If you think this is a mistake, write to us: " . BASE_URL . '/' . url('contact') . "\n";
+    } else {
+        $subject = 'You can log in again - ' . site_name();
+        $body   .= "A moderator of " . site_name() . " lifted the ban on your account. You can log in again: " . BASE_URL . '/' . url('login') . "\n";
+    }
+
+    return send_mail($to, $subject, $body);
+}
+
 // Fake bcrypt hash. When a login fails because the e-mail does not exist, we still run password_verify
 // against THIS, so "unknown e-mail" takes as long as "wrong password" and nobody can tell them apart by timing.
 const DUMMY_HASH = '$2y$10$ownSu4Lj409zKzKWSjbbvuBALyNQHhdUbttFfE3z/tLDgygtWVeom';

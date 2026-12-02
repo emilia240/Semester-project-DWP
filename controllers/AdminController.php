@@ -465,6 +465,9 @@ class AdminController extends BaseController
         }
 
         $error = '';
+        // $why = the reason the admin typed (the member reads it in an e-mail). $confirmAction = which confirmation form to show.
+        $why           = '';
+        $confirmAction = '';
 
         if (is_post()) {
             // The check "not yourself" comes FIRST, before anything else. The buttons are also hidden in the view, but the server decides.
@@ -475,23 +478,42 @@ class AdminController extends BaseController
                 $error = 'The form expired. Please try again.';
             } else {
                 $action = post_str('action');
+                $why    = post_str('why');
 
                 // Which buttons make sense for this user right now? The same rules as the view, checked again here.
                 $isBanned  = ((int)$target['BannedNow'] === 1);
                 $isBlocked = ($isBanned && $target['BannedUntil'] === null);
 
+                // For a ban and a block the admin must write why. $whyOk is true when the reason is there and not too long.
+                $whyOk = true;
+                if ($why === '' || mb_strlen($why) > self::MAX_WHY) {
+                    $whyOk = false;
+                }
+                $whyError = 'Please write why (up to ' . self::MAX_WHY . ' characters). @' . $target['Username'] . ' will read it in an e-mail.';
+
                 if ($action === 'ban' && !$isBanned) {
-                    $admin->banForDays((int)$target['UserID'], self::BAN_DAYS);
-                    flash_set('success', '@' . $target['Username'] . ' is banned for ' . self::BAN_DAYS . ' days.');
-                    redirect_to(url('admin-user', ['id' => $target['UserID']]));
+                    if (!$whyOk) {
+                        // Show the same question again, with what was typed.
+                        $error         = $whyError;
+                        $confirmAction = 'ban';
+                    } else {
+                        $admin->banForDays((int)$target['UserID'], self::BAN_DAYS);
+                        $sent = send_account_status_email($target['Email'], $target['Username'], 'ban', self::BAN_DAYS, $why);
+                        $this->statusChanged($target, 'is banned for ' . self::BAN_DAYS . ' days', $sent);
+                    }
                 } elseif ($action === 'block' && !$isBlocked) {
-                    $admin->blockForGood((int)$target['UserID']);
-                    flash_set('success', '@' . $target['Username'] . ' is blocked for good.');
-                    redirect_to(url('admin-user', ['id' => $target['UserID']]));
+                    if (!$whyOk) {
+                        $error         = $whyError;
+                        $confirmAction = 'block';
+                    } else {
+                        $admin->blockForGood((int)$target['UserID']);
+                        $sent = send_account_status_email($target['Email'], $target['Username'], 'block', 0, $why);
+                        $this->statusChanged($target, 'is blocked for good', $sent);
+                    }
                 } elseif ($action === 'unban' && $isBanned) {
                     $admin->unban((int)$target['UserID']);
-                    flash_set('success', '@' . $target['Username'] . ' can log in again.');
-                    redirect_to(url('admin-user', ['id' => $target['UserID']]));
+                    $sent = send_account_status_email($target['Email'], $target['Username'], 'unban', 0, '');
+                    $this->statusChanged($target, 'can log in again', $sent);
                 } else {
                     // An unknown action, or one that does not fit (for example "ban" for someone who is already banned).
                     $error = 'That did not work. The page may be old: look at the status and try again.';
@@ -499,8 +521,7 @@ class AdminController extends BaseController
             }
         }
 
-        // Without JavaScript, an action link opens this page again and asks for confirmation.
-        $confirmAction = '';
+        // An action link opens this page again and asks for confirmation (and, for ban and block, for the reason).
         if (!is_post() && isset($_GET['confirm'])) {
             $requestedAction = $_GET['confirm'];
             // Only our three action names may be shown in the confirmation form.
@@ -530,7 +551,21 @@ class AdminController extends BaseController
             'banDays'       => self::BAN_DAYS,
             'error'         => $error,
             'confirmAction' => $confirmAction,
+            'why'           => $why,
+            'maxWhy'        => self::MAX_WHY,
         ]);
+    }
+
+    // After a ban, block or unban: say what was done, say whether the e-mail went out, and go back to the page of the user.
+    // $doneText = for example "is banned for 7 days". This function never comes back (redirect_to ends the page).
+    private function statusChanged(array $target, string $doneText, bool $sent): void
+    {
+        if ($sent) {
+            flash_set('success', '@' . $target['Username'] . ' ' . $doneText . ' and got an e-mail.');
+        } else {
+            flash_set('warning', '@' . $target['Username'] . ' ' . $doneText . ', but the e-mail could not be sent. Please write to the user by hand.');
+        }
+        redirect_to(url('admin-user', ['id' => $target['UserID']]));
     }
 
     // =================================================================
