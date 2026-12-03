@@ -553,7 +553,21 @@ so every check that matters is repeated in PHP.
             pimg.src = URL.createObjectURL(f); pimg.classList.remove('hidden'); pempty.classList.add('hidden');
         });
         var steps = $('[data-steps]', pf), list = $('[data-steps-list]', pf);
-        steps.addEventListener('change', function () {
+
+        // Step photos ADD UP. A file box forgets the old files every time you choose again (that is how the browser works),
+        // so we keep our own list here (stepFiles) and put it back into the box after every change.
+        var stepFiles = [];
+        var simpleSteps = false;
+
+        // How many step photos may still be added? (the maximum, minus the old step photos of this post that are not ticked "remove")
+        function stepsLeft() {
+            var kept = 0;
+            $$('input[name="remove[]"]', pf).forEach(function (box) { if (!box.checked) { kept++; } });
+            return maxSteps - kept - stepFiles.length;
+        }
+
+        // Without DataTransfer, show only the files actually in the box. A new choice replaces the old one.
+        function showSimpleSteps() {
             list.innerHTML = '';
             if (steps.files.length > maxSteps) { toast('At most ' + maxSteps + ' step photos, please.'); steps.value = ''; list.classList.add('hidden'); return; }
             var tooBig = Array.prototype.some.call(steps.files, function (f) { return f.size > maxBytes; });
@@ -562,6 +576,50 @@ so every check that matters is repeated in PHP.
                 var i = document.createElement('img'); i.src = URL.createObjectURL(f); i.alt = ''; i.className = 'h-16 w-16 rounded-field object-cover'; list.appendChild(i);
             });
             list.classList.toggle('hidden', !steps.files.length); list.classList.toggle('flex', !!steps.files.length);
+        }
+
+        // Put our list back into the file box, and draw the small pictures with an x to take one away.
+        function showSteps() {
+            try {
+                var transfer = new DataTransfer();
+                stepFiles.forEach(function (f) { transfer.items.add(f); });
+                steps.files = transfer.files;
+            } catch (err) {
+                // This browser cannot combine selections. Keep its real files and explain the limitation on the page.
+                console.warn('This browser cannot keep step photos together: only the last choice is sent.');
+                simpleSteps = true;
+                var notice = document.createElement('p');
+                notice.textContent = 'Your browser replaces earlier step photos. Please choose all step photos at once.';
+                steps.parentElement.insertAdjacentElement('afterend', notice);
+                showSimpleSteps();
+                return;
+            }
+            list.innerHTML = '';
+            stepFiles.forEach(function (f, index) {
+                var wrap = document.createElement('span'); wrap.className = 'relative';
+                var i = document.createElement('img'); i.src = URL.createObjectURL(f); i.alt = ''; i.className = 'h-16 w-16 rounded-field object-cover';
+                var x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove this step photo');
+                x.className = 'absolute left-0 top-0 rounded-full bg-base-100 px-1 text-sm font-bold';
+                x.addEventListener('click', function () { stepFiles.splice(index, 1); showSteps(); });
+                wrap.appendChild(i); wrap.appendChild(x); list.appendChild(wrap);
+            });
+            list.classList.toggle('hidden', !stepFiles.length); list.classList.toggle('flex', !!stepFiles.length);
+        }
+
+        steps.addEventListener('change', function () {
+            if (simpleSteps) { showSimpleSteps(); return; }
+            var tooMany = false, tooBig = false;
+            Array.prototype.forEach.call(steps.files, function (f) {
+                // the same file twice? skip it
+                var same = stepFiles.some(function (g) { return g.name === f.name && g.size === f.size && g.lastModified === f.lastModified; });
+                if (same) { return; }
+                if (f.size > maxBytes) { tooBig = true; return; }
+                if (stepsLeft() <= 0) { tooMany = true; return; }
+                stepFiles.push(f);
+            });
+            if (tooBig) { toast('A step photo is bigger than ' + Math.round(maxBytes / 1048576) + ' MB. It was not added.'); }
+            if (tooMany) { toast('At most ' + maxSteps + ' step photos, please. The extra ones were not added.'); }
+            showSteps();
         });
 
         // A NEW post has the Cloudflare human check. If the form is sent before the check is finished, the server refuses it and
