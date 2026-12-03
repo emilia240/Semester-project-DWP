@@ -49,6 +49,7 @@ More links (notifications, search) are added here when those pages exist.
         </div>
     </div>
 </header>
-<main id="main" class="relative isolate pb-24 md:pb-0">
+<?php // flex-1 = "take all the free space", so a short page pushes the footer down to the bottom of the screen (see the body in head.php). ?>
+<main id="main" class="relative isolate flex-1 pb-24 md:pb-0">
 <?php partial('decor'); ?>
             <?php // The messages from PHP (flash) are not shown here any more. They are little cards in the corner, put there by views/layout/foot.php. ?>

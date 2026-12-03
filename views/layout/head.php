@@ -27,5 +27,6 @@ if ($look !== 'default') {
     <!-- No "defer": it must run before the page is drawn (see the comment in the file). -->
     <script src="assets/js/theme.js"></script>
 </head>
-<body class="min-h-screen bg-base-200 text-base-content antialiased">
+<?php // flex flex-col = the page is one column: header, main and footer under each other. With min-h-screen and "flex-1" on <main> (header.php), the footer stays at the bottom of the screen even on a short page. ?>
+<body class="flex min-h-screen flex-col bg-base-200 text-base-content antialiased">
 <a href="#main" class="btn btn-primary btn-sm sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[100]">Skip to content</a>
