@@ -1,9 +1,13 @@
 <?php
 /*
-BoardController  =  saving posts on boards.
+BoardController  =  boards: saving posts on them and the page of one board.
 
-  savePost()  POST  put a post on one of MY boards, or take it off again (the same button does both)
-  newBoard()  POST  make a new board (and, from the post page, put the post on it right away)
+  show()           GET   the page of one board (public: everybody, private: only the owner, everybody else gets 403)
+  savePost()       POST  put a post on one of MY boards, or take it off again (the same button does both)
+  newBoard()       POST  make a new board (and, from the post page, put the post on it right away)
+  setPrivacy()     POST  make my board public or private
+  confirmDelete()  GET   the "Are you sure?" page for deleting my board (for people without JavaScript)
+  delete()         POST  delete my board (the posts on it stay)
 
 Every button is a POST form with a CSRF token. Who is saving is ALWAYS the member in the login ($this->user), never an id from the form.
 The board id comes from the form, but the model is only asked about boards that belong to the member in the login.
@@ -12,6 +16,56 @@ class BoardController extends BaseController
 {
     // A board name is 1 to 50 characters (the column Board.BoardName is VARCHAR(50)).
     public const NAME_MAX = 50;
+
+    // =================================================================
+    //   The page of one board
+    // =================================================================
+    public function show(): void
+    {
+        $boards  = new BoardModel($this->db);
+        $boardId = $this->readQueryId('id');
+
+        // An id that is not a real number can never be a board. find() gives null when there is no such board.
+        $board = null;
+        if ($boardId > 0) {
+            $board = $boards->find($boardId);
+        }
+        if ($board === null) {
+            $this->notFound();
+            return;
+        }
+
+        // Who is looking? viewerId() is 0 for a visitor. "===" means "is exactly equal".
+        $viewerId = $this->viewerId();
+        $isOwner  = false;
+        if ($viewerId > 0 && $viewerId === (int)$board['UserID']) {
+            $isOwner = true;
+        }
+
+        // A board of a member who is banned right now is not shown to other people (like his profile).
+        if ($isOwner === false && is_banned($board)) {
+            $this->notFound();
+            return;
+        }
+
+        // A private board is only for its owner. Everybody else (also a visitor) gets "403 No access".
+        if ((int)$board['IsPublic'] === 0 && $isOwner === false) {
+            $this->forbidden();
+            return;
+        }
+
+        $postModel = new PostModel($this->db);
+        $posts     = $postModel->onBoard($boardId, 100, $viewerId);
+
+        $this->render('board/show', [
+            'title'      => $board['BoardName'],
+            'board'      => $board,
+            'posts'      => $posts,
+            'isOwner'    => $isOwner,
+            // The posts opened from here bring the member back to this board with the Back button.
+            'postOrigin' => ['page' => 'board', 'id' => $boardId],
+        ]);
+    }
 
     // =================================================================
     //   Put a post on a board, or take it off (the Save box on the post page)
@@ -90,6 +144,76 @@ class BoardController extends BaseController
     }
 
     // =================================================================
+    //   Public or private (only the owner, never "My saved")
+    // =================================================================
+    public function setPrivacy(): void
+    {
+        $this->checkForm();
+
+        $boards  = new BoardModel($this->db);
+        $myId    = (int)$this->user['UserID'];
+        $boardId = $this->readId('board_id');
+
+        // The new value comes from the form as the word "public" or "private". Anything else counts as "private" (the safe choice).
+        $makePublic = false;
+        if (post_str('visibility') === 'public') {
+            $makePublic = true;
+        }
+
+        // setPublic() only changes a board that is MINE and is not "My saved". It answers true when a row was changed.
+        $changed = $boards->setPublic($boardId, $myId, $makePublic);
+        if ($changed && $makePublic) {
+            flash_set('success', 'The board is public now. Everybody can see it.');
+        } elseif ($changed) {
+            flash_set('success', 'The board is private now. Only you can see it.');
+        } else {
+            flash_set('error', 'The board could not be changed.');
+        }
+        redirect_to(url('board', ['id' => $boardId]));
+    }
+
+    // =================================================================
+    //   Delete my board. The posts stay where they are: only the board and its list go.
+    // =================================================================
+    public function confirmDelete(): void
+    {
+        $boards  = new BoardModel($this->db);
+        $boardId = $this->readQueryId('id');
+        $board   = null;
+        if ($boardId > 0) {
+            $board = $boards->find($boardId);
+        }
+        if ($board === null) {
+            $this->notFound();
+            return;
+        }
+        // Only the owner, and never "My saved".
+        if ((int)$board['UserID'] !== (int)$this->user['UserID'] || (int)$board['IsDefault'] === 1) {
+            $this->forbidden();
+            return;
+        }
+        $this->render('board/delete', ['title' => 'Delete board', 'board' => $board]);
+    }
+
+    public function delete(): void
+    {
+        $this->checkForm();
+
+        $boards  = new BoardModel($this->db);
+        $myId    = (int)$this->user['UserID'];
+        $boardId = $this->readId('board_id');
+
+        // deleteBoard() only deletes a board that is MINE and is not "My saved". It answers true when a row was deleted.
+        $deleted = $boards->deleteBoard($boardId, $myId);
+        if ($deleted) {
+            flash_set('success', 'The board was deleted. The posts are still there.');
+        } else {
+            flash_set('error', 'The board could not be deleted.');
+        }
+        redirect_to(url('profile'));
+    }
+
+    // =================================================================
     //   Small helpers (private = only this class may use them)
     // =================================================================
 
@@ -117,14 +241,36 @@ class BoardController extends BaseController
         return $id;
     }
 
+    // A number from the address (?id=5). Only digits are accepted. 0 means "no good number".
+    private function readQueryId(string $field): int
+    {
+        $raw = $_GET[$field] ?? '';   // ?? '' means: if it is not in the address, use an empty text
+        if (!is_string($raw) || !ctype_digit($raw) || strlen($raw) > 10) {
+            return 0;
+        }
+        $id = (int)$raw;
+        return $id;
+    }
+
+    // The "No access" page with the status 403.
+    private function forbidden(): void
+    {
+        http_response_code(403);
+        $this->render('pages/forbidden', ['title' => 'No access']);
+    }
+
     /*
     Where does the member land after a button? $back is a word from the form, and only the words below are understood:
       'home'  the feed, with its checked page and filters.
+      'board' the page of the board (the Remove button under a post on a board page).
       'post'  (or anything else)  the post page. url_with_post_origin() keeps the "from" part, so Back still works there.
     The address is always built by url(), never taken from the form, so nobody can send a member to another website.
     */
     private function backAddress(string $back, int $postId, int $boardId): string
     {
+        if ($back === 'board' && $boardId > 0) {
+            return url('board', ['id' => $boardId]);
+        }
         // A feed form carries its checked origin in the address, not an arbitrary return URL.
         if ($back === 'home') {
             return post_back_url() . '#feed';

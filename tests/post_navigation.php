@@ -45,3 +45,11 @@ check_navigation('Outside page is rejected', post_back_url() === 'index.php?page
 // Invalid values cannot turn into unexpected page parameters.
 $_GET['from'] = ['page' => 'explore', 'pg' => ['2'], 'q' => str_repeat('a', 51), 'cat' => ['x', ['3']]];
 check_navigation('Invalid filters are ignored', post_back_url() === 'index.php?page=explore');
+
+// A board keeps its id, so Back on a post comes back to the same board.
+$_GET['from'] = ['page' => 'board', 'id' => '7'];
+check_navigation('Board return page', post_back_url() === 'index.php?page=board&id=7');
+
+// Only digits are accepted as the id of a board.
+$_GET['from'] = ['page' => 'board', 'id' => 'abc'];
+check_navigation('Board with a bad id', post_back_url() === 'index.php?page=board');
