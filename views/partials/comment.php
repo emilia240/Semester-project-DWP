@@ -5,6 +5,7 @@ Needs: $c = a comment row from CommentModel::forPost() (with its 'replies' and h
        $ctx = the post, viewer, permissions, reply box and old text shared by the comments.
 The author sees Edit and Delete; the post owner and admin see Delete. PHP checks their permission again.
 When $ctx['editId'] is this comment, the text is replaced by the edit box (the Edit link opens it, with or without JavaScript).
+The Reply and Edit links carry data-open-box: with JavaScript app.js opens the box in place without loading a new page, so the Back button stays clean.
 Text goes through format_text(): everything is escaped first, then only bold, italic, links and #tags become HTML.
 */
 $isReply   = $isReply ?? false;
@@ -36,19 +37,19 @@ $canDelete = $loggedIn && ($viewerId === (int)$c['UserID'] || $viewerId === (int
                 </div>
             <?php else: ?>
                 <?php // Long words and links wrap instead of stretching the page. ?>
-                <p class="mt-1 wrap-anywhere leading-relaxed"><?= format_text($c['CommentText']) ?></p>
+                <p class="mt-1 wrap-anywhere leading-relaxed" data-comment-text><?= format_text($c['CommentText']) ?></p>
             <?php endif; ?>
             <?php // The heart is for everyone (a visitor's heart leads to log in). Reply, Edit, Report and Delete are links, so they work even when JavaScript is off. ?>
             <?php if (!$editing): ?>
-                <div class="mt-1 flex flex-wrap items-center gap-1 text-sm">
+                <div class="mt-1 flex flex-wrap items-center gap-1 text-sm" data-comment-actions>
                     <?php partial('comment_like', ['c' => $c]); ?>
                     <?php if ($loggedIn): ?>
                         <?php if (!$isReply): ?>
-                            <a href="<?= e(url_with_post_origin('post', ['id' => $postId, 'reply' => $cid]) . '#reply-' . $cid) ?>" class="btn btn-ghost btn-xs gap-1"><?= icon('reply', 14) ?> Reply</a>
+                            <a href="<?= e(url_with_post_origin('post', ['id' => $postId, 'reply' => $cid]) . '#reply-' . $cid) ?>" class="btn btn-ghost btn-xs gap-1" data-open-box="reply-<?= $cid ?>"><?= icon('reply', 14) ?> Reply</a>
                         <?php endif; ?>
                         <?php if ($isAuthor): ?>
                             <?php // Only the author can change the words. The link opens the edit box in place, also without JavaScript. ?>
-                            <a href="<?= e(url_with_post_origin('post', ['id' => $postId, 'edit' => $cid]) . '#edit-' . $cid) ?>" class="btn btn-ghost btn-xs gap-1"><?= icon('pencil', 14) ?> Edit</a>
+                            <a href="<?= e(url_with_post_origin('post', ['id' => $postId, 'edit' => $cid]) . '#edit-' . $cid) ?>" class="btn btn-ghost btn-xs gap-1" data-open-box="edit-<?= $cid ?>"><?= icon('pencil', 14) ?> Edit</a>
                         <?php else: ?>
                             <?php // The normal link opens a page; JavaScript opens the same form in a dialog. ?>
                             <a href="<?= e(url_with_post_origin('report-comment', ['id' => $cid])) ?>" class="btn btn-ghost btn-xs gap-1" data-report="<?= $cid ?>" aria-label="Report this comment"><?= icon('flag', 14) ?> Report</a>

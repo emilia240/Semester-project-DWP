@@ -503,8 +503,9 @@ so every check that matters is repeated in PHP.
 
     /* ---------- visual editor for post stories and comments ----------
        The original text box stays in the form. JavaScript shows the formatted editor and puts
-       the matching text with stars in the text box, so PHP can use the existing format_text(). */
-    $$('[data-rich-text]').forEach(function (box) {
+       the matching text with stars in the text box, so PHP can use the existing format_text().
+       This is now a named function (setupRichText), so it can also be used for a Reply or Edit box that is opened later. */
+    function setupRichText(box) {
         var field = $('textarea', box);
         var editor = $('[data-rich-editor]', box);
         var error = $('[data-rich-error]', box);
@@ -657,6 +658,96 @@ so every check that matters is repeated in PHP.
         field.classList.add('hidden');
         editor.hidden = false;
         if (field.hasAttribute('autofocus')) { editor.focus(); }
+    }
+    // Set up every editor that is on the page when it loads.
+    $$('[data-rich-text]').forEach(setupRichText);
+
+    /* ---------- Reply and Edit open in place, so the Back button stays clean ----------
+       The Reply and Edit links are normal links: without JavaScript the page loads again with the box open.
+       With JavaScript the page is NOT loaded again. We ask the server for the same page in the background,
+       take the box out of the answer and put it under the comment. So nothing new is added to the Back button's list.
+       Only one box is open at a time. */
+    var openBox = null;       // the box that is open now, or null when none is open
+    var undoOpenBox = null;   // a small function that puts the comment back the way it was
+    var loadingBox = false;   // true while we wait for the server, so a double click cannot open two boxes
+
+    // Close the open box and put the comment back the way it was.
+    function closeOpenBox() {
+        if (openBox) { openBox.remove(); }
+        if (undoOpenBox) { undoOpenBox(); }
+        openBox = null;
+        undoOpenBox = null;
+    }
+
+    document.addEventListener('click', function (event) {
+        // Cancel inside an open box: close the box and stay on the page.
+        var cancelLink = event.target.closest('[data-cancel-box]');
+        if (cancelLink && openBox && openBox.contains(cancelLink)) {
+            event.preventDefault();
+            closeOpenBox();
+            return;
+        }
+
+        // Is it a Reply or Edit link? If not, this click is not for us.
+        var link = event.target.closest('[data-open-box]');
+        if (!link) { return; }
+
+        // Ctrl, Shift, Alt or Cmd + click means "open in a new tab": let the browser do that.
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
+        event.preventDefault();
+
+        // The id of the box we want, for example "reply-5" or "edit-5".
+        var boxId = link.getAttribute('data-open-box');
+
+        // The box is already on the page (the page was opened with it): only put the cursor in it.
+        var alreadyThere = document.getElementById(boxId);
+        if (alreadyThere) {
+            var alreadyField = $('[data-rich-editor]', alreadyThere) || $('textarea', alreadyThere);
+            alreadyField.focus();
+            return;
+        }
+
+        // Wait for the answer of the last click first.
+        if (loadingBox) { return; }
+        loadingBox = true;
+
+        // If anything goes wrong we do what the link would do: go to the page.
+        var goToPage = function () { window.location.href = link.href; };
+
+        // Ask the server for the same page that the link points to.
+        fetch(link.href, { credentials: 'same-origin' })
+            .then(function (response) { return response.text(); })
+            .then(function (html) {
+                // Turn the answer into a page we can search. It is only searched, never shown.
+                var answer = new DOMParser().parseFromString(html, 'text/html');
+                var found = answer.getElementById(boxId);
+                if (!found) { goToPage(); return; }
+
+                // Copy the box into our page and close the box that was open before.
+                var newBox = document.importNode(found, true);
+                closeOpenBox();
+
+                var item = link.closest('li');   // the comment that this link belongs to
+                if (boxId.indexOf('edit-') === 0) {
+                    // Edit: the box takes the place of the text, and the Reply / Edit / Delete buttons are hidden meanwhile.
+                    var commentText = $('[data-comment-text]', item);
+                    var commentActions = link.closest('[data-comment-actions]');
+                    commentText.parentNode.insertBefore(newBox, commentText);
+                    commentText.hidden = true;
+                    commentActions.hidden = true;
+                    undoOpenBox = function () { commentText.hidden = false; commentActions.hidden = false; };
+                } else {
+                    // Reply: the box goes at the end of the comment, under the buttons.
+                    link.closest('.min-w-0').appendChild(newBox);
+                }
+                openBox = newBox;
+
+                // Switch on the bold / italic editor in the new box. It also puts the cursor in it.
+                var richBox = $('[data-rich-text]', newBox);
+                if (richBox) { setupRichText(richBox); }
+            })
+            .catch(goToPage)
+            .then(function () { loadingBox = false; });
     });
 
     /* ---------- text box helpers for the plain-text fallback ---------- */
