@@ -2,13 +2,13 @@
 /*
 The top bar of every normal page. Visitors and members see different buttons.
 $user = the logged-in user (array) or null.   $page = the name of the current page.
-More links (notifications, search) are added here when those pages exist.
+The bell (notifications) is for members. A search link is added here when that page exists.
 */
 ?>
 <header class="sticky top-0 z-40 border-b border-base-300 bg-base-100/90 backdrop-blur">
     <div class="navbar mx-auto max-w-[120rem] gap-2 px-4 sm:px-16 md:px-24 lg:px-40">
         <div class="navbar-start w-auto">
-            <a href="<?= e(url('home')) ?>" class="font-display text-xl font-bold tracking-tight sm:text-2xl" aria-label="<?= e(site_name()) ?>, home"><?= e(site_name()) ?></a>
+            <a href="<?= e(url('home')) ?>" class="font-display text-lg font-bold tracking-tight whitespace-nowrap sm:text-2xl" aria-label="<?= e(site_name()) ?>, home"><?= e(site_name()) ?></a>
         </div>
 
         <div class="navbar-end ml-auto w-auto flex-1 gap-1 sm:gap-2">
@@ -25,6 +25,33 @@ More links (notifications, search) are added here when those pages exist.
                 <a href="<?= e(url('login')) ?>" class="btn btn-ghost">Log in</a>
                 <a href="<?= e(url('join')) ?>" class="btn btn-primary rounded-full">Join us</a>
             <?php else: ?>
+                <?php
+                // The bell: a link to the Notifications page. $unreadNotifications comes from BaseController::render().
+                // When something is not read yet, a small number sits next to the bell (99+ when it is more than 99).
+                $unread = 0;
+                if (isset($unreadNotifications)) {
+                    $unread = (int)$unreadNotifications;
+                }
+                $bellLabel = 'Notifications';
+                $bellNumber = (string)$unread;
+                if ($unread > 99) {
+                    $bellNumber = '99+';
+                }
+                if ($unread > 0) {
+                    $bellLabel = 'Notifications, ' . $unread . ' not read yet';
+                }
+                // aria-current tells a screen reader "this is the page I am on".
+                $bellCurrent = '';
+                if ($page === 'notifications') {
+                    $bellCurrent = ' aria-current="page"';
+                }
+                ?>
+                <a href="<?= e(url('notifications')) ?>" class="btn btn-ghost btn-sm gap-1 px-1" aria-label="<?= e($bellLabel) ?>"<?= $bellCurrent ?>>
+                    <?= icon('bell', 20) ?>
+                    <?php if ($unread > 0): ?>
+                        <span class="badge badge-primary badge-sm" aria-hidden="true"><?= e($bellNumber) ?></span>
+                    <?php endif; ?>
+                </a>
                 <a href="<?= e(url('create')) ?>" class="btn btn-primary rounded-full"><?= icon('plus', 18) ?> <span class="hidden sm:inline">New post</span><span class="sm:hidden">Post</span></a>
                 <div class="dropdown dropdown-end">
                     <button type="button" tabindex="0" class="btn btn-ghost btn-circle" aria-label="Your menu"><?= avatar($user, 40) ?></button>

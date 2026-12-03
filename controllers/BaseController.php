@@ -41,6 +41,20 @@ abstract class BaseController
             $vars['authPicture'] = $authPicture;
         }
 
+        // The bell in the top bar shows how many notifications the member has not read yet.
+        // A visitor has no bell, so only a logged-in member costs this one small query.
+        // If the lookup fails, the bell simply shows no number, and the reason is written to the error log.
+        $unreadNotifications = 0;
+        if ($this->user !== null) {
+            try {
+                $notifications = new NotificationModel($this->db);
+                $unreadNotifications = $notifications->unreadCount((int)$this->user['UserID']);
+            } catch (PDOException $e) {
+                error_log('bell count: ' . $e->getMessage());
+            }
+        }
+        $vars['unreadNotifications'] = $unreadNotifications;
+
         render($view, $vars + ['user' => $this->user, 'page' => $this->page]);
     }
 
