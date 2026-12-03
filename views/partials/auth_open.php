@@ -37,4 +37,3 @@ Needs: $picture (the maker row, or null when there is no picture).
     <main id="main" class="flex flex-col px-6 py-8 sm:px-12">
         <a href="<?= e(url('home')) ?>" class="font-display text-2xl font-bold lg:hidden"><?= e(site_name()) ?></a>
         <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">
-            <?php partial('flash'); ?>

@@ -51,4 +51,4 @@ More links (notifications, search) are added here when those pages exist.
 </header>
 <main id="main" class="relative isolate pb-24 md:pb-0">
 <?php partial('decor'); ?>
-<div class="mx-auto max-w-[120rem] px-4 pt-6 sm:px-16 md:px-24 lg:px-40 empty:hidden"><?php partial('flash'); ?></div>
+            <?php // The messages from PHP (flash) are not shown here any more. They are little cards in the corner, put there by views/layout/foot.php. ?>

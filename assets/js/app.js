@@ -235,6 +235,25 @@ so every check that matters is repeated in PHP.
         toastTimer = setTimeout(function () { box.classList.add('hidden'); }, 2600);
     }
 
+    /* ---------- messages from PHP (views/partials/flash.php): Close button and hiding by themselves ----------
+       Every message is a <div data-flash="success"> (or error, warning, info) with a <button data-flash-close> inside.
+       Without JavaScript the message just stays until the next page. */
+    $$('[data-flash]').forEach(function (message) {
+        // The Close button starts hidden in the HTML, because it needs JavaScript. Show it here.
+        var closeButton = $('[data-flash-close]', message);
+        closeButton.classList.remove('hidden');
+
+        // A click on the button removes the message.
+        closeButton.addEventListener('click', function () { message.remove(); });
+
+        // Success and info messages go away by themselves after 6 seconds.
+        // Errors and warnings stay until they are closed, so nobody misses what went wrong.
+        var kind = message.getAttribute('data-flash');
+        if (kind === 'success' || kind === 'info') {
+            setTimeout(function () { message.remove(); }, 6000);
+        }
+    });
+
     /* ---------- "do you trust this link?": any link with data-ext opens the warning first ---------- */
     document.addEventListener('click', function (e) {
         var a = e.target.closest('a[data-ext]');
