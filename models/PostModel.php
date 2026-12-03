@@ -233,6 +233,20 @@ class PostModel
         );
     }
 
+    /*
+    The posts on one board, the one put on the board last first (the page of a board and the "Saved posts" tab).
+    The JOIN keeps only the posts that have a row in BoardPost for this board. The same hiding rules as the feed
+    (no drafts, no active bans), so a post that was deleted or turned into a draft simply is not shown.
+    */
+    public function onBoard(int $boardId, int $limit, int $viewerId = 0): array
+    {
+        return $this->cards(
+            self::FEED_WHERE, [':board' => $boardId], $limit, 0, $viewerId,
+            'JOIN `BoardPost` bp ON bp.PostID = p.PostID AND bp.BoardID = :board',
+            'bp.AddedAt DESC, p.PostID DESC'
+        );
+    }
+
     // Count this member's new posts, including drafts, for the posting limit.
     // CreatedAt never changes when a draft is published. NOW() uses the same database clock.
     // idx_post_user_created helps the database find this member's recent posts.
