@@ -188,9 +188,20 @@ class PostController extends BaseController
 
             } else {
                 $old = $this->valuesFromForm($post);
+
+                // A NEW post needs the one-time ticket from the form (see form_token_field in functions.php).
+                // $ticketOk stays true for an edit, because only a new post needs it.
+                $ticketOk = true;
+                if ($post === null) {
+                    $ticketOk = form_token_check('create-post');
+                }
+
                 // Check the limit only after CSRF, and only for a new post.
                 $limitMessage = $post === null ? $this->postingLimitMessage($posts) : null;
-                if ($limitMessage !== null) {
+                if (!$ticketOk) {
+                    // The text stays in the form; photos must be chosen again.
+                    $errors['form'] = 'This form was already sent, or it is too old. Please look in your profile in case the post is already there, then try again.';
+                } elseif ($limitMessage !== null) {
                     // 429 means too many requests. The text stays; photos must be chosen again.
                     http_response_code(429);
                     $errors['form'] = $limitMessage;

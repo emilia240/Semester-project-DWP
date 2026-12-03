@@ -31,6 +31,8 @@ foreach ($isEdit ? $edit['images'] : [] as $image) {
 
     <form method="post" enctype="multipart/form-data" class="mt-8 space-y-7" id="post-form" data-post-form data-form-key="<?= e($isEdit ? 'edit-' . (int)$edit['PostID'] : 'create') ?>" data-leave-to="<?= e($isEdit ? url_with_post_origin('post', ['id' => $edit['PostID']]) : url('home')) ?>" data-max-bytes="<?= ImageUploader::fileLimitBytes() ?>" data-max-steps="<?= PostController::MAX_STEP_PHOTOS ?>" novalidate>
         <?= csrf_field() ?>
+        <?php // A new post also gets a one-time ticket: it works once, so a copied request cannot be sent again. ?>
+        <?php if (!$isEdit): ?><?= form_token_field('create-post') ?><?php endif; ?>
 
         <?php // The finished artwork is the cover photo. ?>
         <div>

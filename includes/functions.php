@@ -102,6 +102,55 @@ function csrf_check(): bool
     return is_string($sent) && $real !== '' && hash_equals($real, $sent);
 }
 
+// ---------------------------------------------------------------------
+// One-time form token: a ticket that works ONCE.
+// The CSRF token above is the same all session, so a copied request could be sent again and again.
+// This ticket is new every time the form is shown, and it is thrown away when the form is sent,
+// so a request that is sent a second time (or made by a script that never opened the form) is refused.
+// $form = the name of the form, for example 'create-post'.
+// ---------------------------------------------------------------------
+
+// Make a new ticket, remember it in the session, and give back the hidden field for the form.
+function form_token_field(string $form): string
+{
+    // Step 1: a new random ticket (32 characters that nobody can guess).
+    $token = bin2hex(random_bytes(16));
+
+    // Step 2: the session keeps a list of the tickets that are still open for this form.
+    if (!isset($_SESSION['form_tokens'][$form])) {
+        $_SESSION['form_tokens'][$form] = [];
+    }
+    $_SESSION['form_tokens'][$form][] = $token;
+
+    // Step 3: keep only the 5 newest tickets, so the list cannot grow for ever (5 forms open in 5 tabs is enough).
+    $_SESSION['form_tokens'][$form] = array_slice($_SESSION['form_tokens'][$form], -5);
+
+    return '<input type="hidden" name="form_token" value="' . e($token) . '">';
+}
+
+// Is the ticket from the form one of the open tickets? If yes it is thrown away (used) and we answer true.
+function form_token_check(string $form): bool
+{
+    // ?? means "if it is missing, use empty text instead".
+    $sent = $_POST['form_token'] ?? '';
+    if (!is_string($sent) || $sent === '') {
+        return false;
+    }
+    if (!isset($_SESSION['form_tokens'][$form])) {
+        return false;
+    }
+
+    // Look for the ticket in the open list. hash_equals compares two texts safely.
+    foreach ($_SESSION['form_tokens'][$form] as $position => $openToken) {
+        if (hash_equals($openToken, $sent)) {
+            // Found: take it out of the list, so it can never be used again.
+            unset($_SESSION['form_tokens'][$form][$position]);
+            return true;
+        }
+    }
+    return false;
+}
+
 // =====================================================================
 // D. LOGIN STATE
 // =====================================================================
