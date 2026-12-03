@@ -127,9 +127,17 @@ class PostController extends BaseController
             }
         }
 
+        // "More like this": up to 4 other posts with the same crafts or tags. A draft has no such list.
+        $moreLike = [];
+        if (!$post['IsDraft']) {
+            $postsModel = new PostModel($this->db);
+            $moreLike   = $postsModel->moreLike((int)$post['PostID'], 4, $this->viewerId());
+        }
+
         $this->render('post/show', [
             'title' => $post['PostTitle'],
             'post'  => $post,
+            'moreLike' => $moreLike,
             'showFollow'   => $showFollow,
             'isFollowing'  => $isFollowing,
             'comments'     => $thread['comments'],

@@ -187,6 +187,40 @@ class PostModel
     }
 
     /*
+    "More like this": other posts that share a craft (category) or a #tag with this post. The post with the MOST shared crafts and tags comes first;
+    when two have the same number, the newest comes first. The post itself is never in the list, and the same hiding rules as the
+    front page apply (no drafts, no active bans).
+    How it works: the little table "s" lists, for every other post, how many crafts and tags it shares with this one.
+    UNION ALL puts the two lists under each other, then GROUP BY counts the rows per post.
+    The three names :thisCraft, :thisTag and :thisPost are different on purpose (one name cannot be used twice in a query here).
+    The PostCategory and PostTag primary keys find this post's crafts and tags; their category and tag indexes find matching posts.
+    */
+    public function moreLike(int $postId, int $limit = 4, int $viewerId = 0): array
+    {
+        $join = 'JOIN (
+                    SELECT x.PostID, COUNT(*) AS Shared
+                      FROM (
+                            SELECT pc.PostID FROM `PostCategory` pc
+                             WHERE pc.CategoryID IN (SELECT CategoryID FROM `PostCategory` WHERE PostID = :thisCraft)
+                            UNION ALL
+                            SELECT pt.PostID FROM `PostTag` pt
+                             WHERE pt.TagID IN (SELECT TagID FROM `PostTag` WHERE PostID = :thisTag)
+                           ) x
+                     GROUP BY x.PostID
+                 ) s ON s.PostID = p.PostID';
+
+        $where = self::FEED_WHERE . ' AND p.PostID <> :thisPost';
+
+        $params = [
+            ':thisCraft' => $postId,
+            ':thisTag'   => $postId,
+            ':thisPost'  => $postId,
+        ];
+
+        return $this->cards($where, $params, $limit, 0, $viewerId, $join, 's.Shared DESC, p.UploadedAt DESC, p.PostID DESC');
+    }
+
+    /*
     The "Following" tab: the newest posts of the members I follow.
     The Follow table has one row per follow (FollowerID follows FollowedID). The JOIN keeps only the posts whose author
     is followed by me (:viewer). The same hiding rules as the rest of the front page (no drafts, no active bans).

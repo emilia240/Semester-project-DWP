@@ -4,7 +4,7 @@ One post: the pictures on the left, everything about it on the right.
 Needs: $post (from PostModel::find), $showFollow (show the Follow button), $isFollowing (I follow the author already), $mine (is the logged-in user the owner), $canDelete (owner or admin),
        $savedForm (the form just saved, or null).
 Likes and comments work. Saving and reporting come in later steps.
-Also needs: $comments, $commentTotal, $replyTo, $oldComment, $editId (the comment being edited, or 0), $editOld, and $reportNotice (feedback shown once).
+Also needs: $moreLike (up to 4 cards of other posts with the same crafts or tags, can be empty), $comments, $commentTotal, $replyTo, $oldComment, $editId (the comment being edited, or 0), $editOld, and $reportNotice (feedback shown once).
 */
 $files = array_map(fn($i) => $i['FileName'], $post['images']);
 $cover = $files[0];
@@ -152,6 +152,19 @@ $author = ['UserID' => $post['UserID'], 'FirstName' => $post['AuthorFirstName'],
             <?php endif; ?>
         </div>
     </div>
+
+    <?php // "More like this": a few other posts with the same crafts or tags. Nothing is shown when there are none. ?>
+    <?php if ($moreLike): ?>
+        <section class="mt-10" aria-labelledby="more-like-h">
+            <h2 id="more-like-h" class="text-2xl font-semibold">More like this</h2>
+            <div class="mt-5 columns-2 gap-5 md:columns-3 lg:columns-4">
+                <?php foreach ($moreLike as $similar): ?>
+                    <?php // Keep the original Home, Explore or profile page for the suggested post's Back link. ?>
+                    <?php partial('mini_card', ['p' => $similar, 'postOrigin' => null]); ?>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
 
     <?php if ($canDelete): ?>
         <?php // JavaScript uses this form after confirmation; without it the link opens a confirmation page. ?>
