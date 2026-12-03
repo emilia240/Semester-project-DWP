@@ -78,17 +78,20 @@ foreach ($isEdit ? $edit['images'] : [] as $image) {
             <?= field_error($errors, 'title') ?>
         </label>
 
-        <div>
-            <label for="description" class="mb-1 block text-lg font-bold">Tell us the story</label>
+        <div data-rich-text>
+            <label for="description" id="description-label" class="mb-1 block text-lg font-bold">Tell us the story</label>
             <div class="rounded-field border border-base-300 bg-base-100 focus-within:border-primary">
                 <div class="flex items-center gap-1 border-b border-base-300 p-2" role="toolbar" aria-label="Text styling">
-                    <button type="button" class="btn btn-ghost btn-sm btn-square font-bold" data-wrap="**" data-target="description" aria-label="Bold">B</button>
-                    <button type="button" class="btn btn-ghost btn-sm btn-square italic" data-wrap="*" data-target="description" aria-label="Italic">I</button>
+                    <button type="button" class="btn btn-ghost btn-sm btn-square font-bold" data-wrap="**" data-target="description" aria-label="Bold" aria-pressed="false">B</button>
+                    <button type="button" class="btn btn-ghost btn-sm btn-square italic" data-wrap="*" data-target="description" aria-label="Italic" aria-pressed="false">I</button>
                     <button type="button" class="btn btn-ghost btn-sm btn-square" data-insert="https://" data-target="description" aria-label="Add a link"><?= icon('link', 16) ?></button>
                 </div>
                 <textarea class="textarea w-full resize-y border-0 bg-transparent focus:outline-none <?= field_class($errors, 'description') ?>" rows="6" name="description" id="description" maxlength="5000" placeholder="How did it come together? Which yarn, clay or paint? Credit the pattern if you used one. Links are welcome." data-f="description"<?= field_attrs($errors, 'description') ?>><?= e($old['description']) ?></textarea>
+                <?php // JavaScript shows this editor and keeps the original text box ready to submit. ?>
+                <div class="tbh-editor min-h-36 w-full whitespace-pre-wrap break-words p-3 focus:outline-none" data-rich-editor data-placeholder="How did it come together? Which yarn, clay or paint? Credit the pattern if you used one. Links are welcome." contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="description-label" aria-placeholder="How did it come together? Which yarn, clay or paint? Credit the pattern if you used one. Links are welcome."<?= field_attrs($errors, 'description') ?> hidden><?= editor_formatted_text($old['description']) ?></div>
             </div>
             <?= field_error($errors, 'description') ?>
+            <p class="mt-1 text-sm font-semibold text-error" data-rich-error role="alert" hidden></p>
             <p class="mt-1 text-sm opacity-80">Links are allowed. Readers get a “do you trust this link?” warning before they leave.</p>
         </div>
 

@@ -10,6 +10,13 @@
 @source "../includes";
 @source "../assets/js";
 
+/* The visual text editors keep the same hint as their plain-text fallback. */
+.tbh-editor:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
 /* daisyUI with only our own two themes (light + dark) */
 @plugin "daisyui" {
   themes: false;

@@ -24,14 +24,19 @@ if ($edit > 0) {
         <input type="hidden" name="post" value="<?= (int)$postId ?>">
         <input type="hidden" name="parent" value="<?= $parent ?>">
     <?php endif; ?>
-    <div class="mb-2 flex items-center gap-1" role="toolbar" aria-label="Text styling">
-        <button type="button" class="btn btn-ghost btn-sm btn-square font-bold" data-wrap="**" data-target="<?= $boxId ?>" aria-label="Bold">B</button>
-        <button type="button" class="btn btn-ghost btn-sm btn-square italic" data-wrap="*" data-target="<?= $boxId ?>" aria-label="Italic">I</button>
-        <button type="button" class="btn btn-ghost btn-sm btn-square" data-insert="https://" data-target="<?= $boxId ?>" aria-label="Add a link"><?= icon('link', 16) ?></button>
+    <div data-rich-text>
+        <div class="mb-2 flex items-center gap-1" role="toolbar" aria-label="Text styling">
+            <button type="button" class="btn btn-ghost btn-sm btn-square font-bold" data-wrap="**" data-target="<?= $boxId ?>" aria-label="Bold" aria-pressed="false">B</button>
+            <button type="button" class="btn btn-ghost btn-sm btn-square italic" data-wrap="*" data-target="<?= $boxId ?>" aria-label="Italic" aria-pressed="false">I</button>
+            <button type="button" class="btn btn-ghost btn-sm btn-square" data-insert="https://" data-target="<?= $boxId ?>" aria-label="Add a link"><?= icon('link', 16) ?></button>
+        </div>
+        <label for="<?= $boxId ?>" id="<?= $boxId ?>-label" class="sr-only"><?= $edit > 0 ? 'Change your comment' : ($parent > 0 ? 'Your reply' : 'Your comment') ?></label>
+        <textarea class="textarea w-full" rows="3" name="body" id="<?= $boxId ?>" required maxlength="<?= CommentController::MAX_LENGTH ?>"<?= !empty($focus) ? ' autofocus' : '' ?>
+            placeholder="<?= $parent > 0 ? 'Write a reply…' : 'Ask about the technique, or tell them what’s working.' ?>"><?= e($text ?? '') ?></textarea>
+        <?php // With JavaScript, the member sees formatting here instead of the marks in the text box. ?>
+        <div class="tbh-editor textarea min-h-24 w-full whitespace-pre-wrap break-words" data-rich-editor data-placeholder="<?= $parent > 0 ? 'Write a reply…' : 'Ask about the technique, or tell them what’s working.' ?>" contenteditable="true" role="textbox" aria-multiline="true" aria-required="true" aria-labelledby="<?= $boxId ?>-label" aria-placeholder="<?= $parent > 0 ? 'Write a reply…' : 'Ask about the technique, or tell them what’s working.' ?>" hidden><?= editor_formatted_text($text ?? '') ?></div>
+        <p class="mt-1 text-sm font-semibold text-error" data-rich-error role="alert" hidden></p>
     </div>
-    <label for="<?= $boxId ?>" class="sr-only"><?= $edit > 0 ? 'Change your comment' : ($parent > 0 ? 'Your reply' : 'Your comment') ?></label>
-    <textarea class="textarea w-full" rows="3" name="body" id="<?= $boxId ?>" required maxlength="<?= CommentController::MAX_LENGTH ?>"<?= !empty($focus) ? ' autofocus' : '' ?>
-        placeholder="<?= $parent > 0 ? 'Write a reply…' : 'Ask about the technique, or tell them what’s working.' ?>"><?= e($text ?? '') ?></textarea>
     <div class="mt-3 flex items-center justify-end gap-2">
         <?php if ($parent > 0 || $edit > 0): ?><a href="<?= e(url_with_post_origin('post', ['id' => $postId]) . '#comment-' . ($edit > 0 ? $edit : $parent)) ?>" class="btn btn-ghost btn-sm rounded-full">Cancel</a><?php endif; ?>
         <button type="submit" class="btn btn-primary btn-sm rounded-full"><?= $edit > 0 ? 'Save changes' : ($parent > 0 ? 'Send reply' : 'Post comment') ?></button>

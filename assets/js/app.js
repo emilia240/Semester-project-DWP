@@ -482,7 +482,165 @@ so every check that matters is repeated in PHP.
         if (closer) { var d = closer.closest('dialog'); if (d) { d.close(); } }
     });
 
-    /* ---------- text box helpers: B / I wrap the selected text, the link button adds https:// ---------- */
+    /* ---------- visual editor for post stories and comments ----------
+       The original text box stays in the form. JavaScript shows the formatted editor and puts
+       the matching text with stars in the text box, so PHP can use the existing format_text(). */
+    $$('[data-rich-text]').forEach(function (box) {
+        var field = $('textarea', box);
+        var editor = $('[data-rich-editor]', box);
+        var error = $('[data-rich-error]', box);
+        var form = field.form;
+        var wasRequired = field.required;
+        var savedSelection = null;
+        var changed = false;
+        var boldButton = $('[data-wrap="**"]', box);
+        var italicButton = $('[data-wrap="*"]', box);
+
+        // A screen reader can find the validation message from the editor.
+        error.id = field.id + '-editor-error';
+        var describedBy = editor.getAttribute('aria-describedby');
+        if (describedBy) {
+            editor.setAttribute('aria-describedby', describedBy + ' ' + error.id);
+        } else {
+            editor.setAttribute('aria-describedby', error.id);
+        }
+
+        // Tell keyboard and screen-reader users whether the current selection is bold or italic.
+        function updateButtons() {
+            boldButton.setAttribute('aria-pressed', document.queryCommandState('bold') ? 'true' : 'false');
+            italicButton.setAttribute('aria-pressed', document.queryCommandState('italic') ? 'true' : 'false');
+        }
+
+        // Read text from the editor. Only bold, italic and line breaks are kept, never pasted HTML.
+        function editorText(node, includeMarks) {
+            if (node.nodeType === Node.TEXT_NODE) {
+                return node.nodeValue.replace(/\u00a0/g, ' ');
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE) { return ''; }
+            if (node.tagName === 'BR') { return '\n'; }
+
+            var text = '';
+            Array.prototype.forEach.call(node.childNodes, function (child) {
+                var isBlock = child.nodeType === Node.ELEMENT_NODE && (child.tagName === 'DIV' || child.tagName === 'P');
+                if (isBlock && text !== '' && !text.endsWith('\n')) { text += '\n'; }
+                text += editorText(child, includeMarks);
+            });
+
+            var mark = '';
+            if (node.tagName === 'B' || node.tagName === 'STRONG') { mark = '**'; }
+            if (node.tagName === 'I' || node.tagName === 'EM') { mark = '*'; }
+            if (mark !== '' && includeMarks) {
+                // Leave spaces outside the marks, so the existing formatter recognises the words.
+                var parts = text.match(/^(\s*)([\s\S]*?\S)(\s*)$/);
+                if (parts) { text = parts[1] + mark + parts[2] + mark + parts[3]; }
+            }
+            return text;
+        }
+
+        // Keep the text box up to date. The server still checks the length and all other rules.
+        function syncEditor() {
+            if (changed) { field.value = editorText(editor, true); }
+            var message = '';
+            if (wasRequired && field.value.trim() === '') {
+                message = 'Please write something first.';
+            } else if (Array.from(field.value).length > field.maxLength) {
+                message = 'Please keep this text to ' + field.maxLength + ' characters, including formatting.';
+            } else {
+                // Check that the existing formatter will remove the marks we added.
+                var displayed = field.value.replace(/\*\*\*([\s\S]+?)\*\*\*/g, '$1');
+                displayed = displayed.replace(/\*\*([\s\S]+?)\*\*/g, '$1');
+                displayed = displayed.replace(/(?<![\w*])\*(?!\s)([\s\S]+?)\*(?![\w*])/g, '$1');
+                displayed = displayed.replace(/\u00a0/g, ' ');
+                if (displayed !== editorText(editor, false)) {
+                    message = 'This formatting cannot be saved as shown. Try formatting complete words separately.';
+                }
+            }
+            error.textContent = message;
+            error.hidden = message === '';
+            if (message !== '') {
+                editor.setAttribute('aria-invalid', 'true');
+            } else {
+                editor.removeAttribute('aria-invalid');
+            }
+            return message === '';
+        }
+
+        // Remember the selection even when the member uses the keyboard to reach a toolbar button.
+        document.addEventListener('selectionchange', function () {
+            var selection = window.getSelection();
+            if (selection.rangeCount && editor.contains(selection.anchorNode) && editor.contains(selection.focusNode)) {
+                savedSelection = selection.getRangeAt(0).cloneRange();
+                updateButtons();
+            }
+        });
+
+        function useEditorCommand(command, value) {
+            editor.focus();
+            if (savedSelection !== null) {
+                var selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(savedSelection);
+            }
+            if (!document.execCommand(command, false, value)) {
+                error.textContent = 'That action could not be completed. Please try again.';
+                error.hidden = false;
+                return;
+            }
+            changed = true;
+            syncEditor();
+            updateButtons();
+        }
+
+        $$('[data-wrap], [data-insert]', box).forEach(function (button) {
+            // A mouse click should not take the selection away from the editor.
+            button.addEventListener('mousedown', function (event) { event.preventDefault(); });
+            button.addEventListener('click', function (event) {
+                event.stopPropagation();
+                var mark = button.getAttribute('data-wrap');
+                if (mark === '**') {
+                    useEditorCommand('bold', null);
+                } else if (mark === '*') {
+                    useEditorCommand('italic', null);
+                } else {
+                    useEditorCommand('insertText', button.getAttribute('data-insert'));
+                }
+            });
+        });
+
+        editor.addEventListener('input', function () { changed = true; syncEditor(); });
+        editor.addEventListener('paste', function (event) {
+            // Pasted text must not bring HTML or styles from another website into the editor.
+            event.preventDefault();
+            if (!event.clipboardData) {
+                error.textContent = 'Could not paste the text. Please try again.';
+                error.hidden = false;
+                return;
+            }
+            var text = event.clipboardData.getData('text/plain');
+            useEditorCommand('insertText', text);
+        });
+        editor.addEventListener('drop', function (event) {
+            // Dragging from another page can insert HTML. Ask for plain-text paste instead.
+            event.preventDefault();
+            error.textContent = 'Please paste text instead of dragging it here.';
+            error.hidden = false;
+        });
+        editor.addEventListener('click', function (event) {
+            // Links in older text are for editing here, not for opening another page.
+            if (event.target.closest('a')) { event.preventDefault(); event.stopPropagation(); }
+        });
+        form.addEventListener('submit', function (event) {
+            if (!syncEditor()) { event.preventDefault(); editor.focus(); }
+        });
+
+        // Without JavaScript the original text box remains visible and keeps its normal validation.
+        field.required = false;
+        field.classList.add('hidden');
+        editor.hidden = false;
+        if (field.hasAttribute('autofocus')) { editor.focus(); }
+    });
+
+    /* ---------- text box helpers for the plain-text fallback ---------- */
     function wrap(textarea, mark) {
         var s = textarea.selectionStart, e = textarea.selectionEnd, v = textarea.value;
         // A double click often selects the space after the word too. The marks must touch the words, or they stay visible as * on the page.

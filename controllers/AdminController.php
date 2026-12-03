@@ -765,7 +765,8 @@ class AdminController extends BaseController
         foreach ($rows as $oneComment) {
             $oneComment['WrittenText'] = date('j M Y', strtotime($oneComment['CreatedAt']));
 
-            $text = $oneComment['CommentText'];
+            // The list shows plain words, not the formatting marks saved with a comment.
+            $text = plain_formatted_text($oneComment['CommentText']);
             // mb_strlen counts characters (not bytes), so æ, ø and å count as one each.
             if (mb_strlen($text) > 140) {
                 $text = mb_substr($text, 0, 140) . '…';
@@ -913,7 +914,8 @@ class AdminController extends BaseController
             $uploader->deleteMany($files);
         } else {
             $kind = 'comment';
-            $what = 'your comment “' . $this->shorten($report['CommentText'], 80) . '”';
+            $commentText = plain_formatted_text($report['CommentText']);
+            $what = 'your comment “' . $this->shorten($commentText, 80) . '”';
 
             // One DELETE. The replies and everything that points to this comment go with it.
             $comments = new CommentModel($this->db);
@@ -944,7 +946,8 @@ class AdminController extends BaseController
                 $oneReport['ThingText'] = $oneReport['PostTitle'];
             } elseif ($oneReport['CommentID'] !== null) {
                 $oneReport['Kind']      = 'Comment';
-                $oneReport['ThingText'] = $this->shorten($oneReport['CommentText'], 100);
+                $commentText = plain_formatted_text($oneReport['CommentText']);
+                $oneReport['ThingText'] = $this->shorten($commentText, 100);
             } else {
                 $oneReport['Kind']      = 'Profile';
                 $oneReport['ThingText'] = '@' . $oneReport['MakerName'];

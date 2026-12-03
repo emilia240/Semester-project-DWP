@@ -176,6 +176,22 @@ function format_text(string $text): string
     return nl2br(implode('', $parts));
 }
 
+// Plain words for short admin lists and e-mails, without showing the saved formatting marks.
+function plain_formatted_text(string $text): string
+{
+    $html = format_text($text);
+    $html = str_replace('<br />', '', $html);
+    $plain = strip_tags($html);
+    return html_entity_decode($plain, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+}
+
+// In the visual editor, the <br> already makes a new line. Do not add a second one after it.
+function editor_formatted_text(string $text): string
+{
+    $html = format_text($text);
+    return str_replace(["<br />\r\n", "<br />\n", "<br />\r"], '<br>', $html);
+}
+
 /*
 image_attrs() = width="600" height="400" for a stored picture, so the page does not jump around while pictures load.
 (The Content-Security-Policy does not allow style="aspect-ratio: ..." in the HTML, but width and height attributes are fine.)
