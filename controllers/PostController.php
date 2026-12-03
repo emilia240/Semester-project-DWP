@@ -171,6 +171,9 @@ class PostController extends BaseController
     // $post = the post being edited, or null for a new one.
     private function form(?array $post): void
     {
+        // captcha_check() asks Cloudflare Turnstile if the visitor is a human (the same check as on the sign-up form).
+        require_once ROOT_PATH . '/includes/captcha.php';
+
         $posts      = new PostModel($this->db);
         $categories = (new CategoryModel($this->db))->all();
         $challenge  = $posts->activeChallenge();
@@ -207,6 +210,16 @@ class PostController extends BaseController
                     $errors['form'] = $limitMessage;
                 } else {
                     $errors = $this->validate($old, $post, $posts, $challenge);
+
+                    // The human check comes AFTER the cheap checks (so nobody solves it for a form with a mistake)
+                    // and BEFORE any picture is opened (so a bot cannot make the server work). Only a NEW post needs it.
+                    if (!$errors && $post === null) {
+                        $captchaMessage = captcha_check();
+                        if ($captchaMessage !== null) {
+                            $errors['captcha'] = $captchaMessage;
+                        }
+                    }
+
                     if (!$errors) {
                         $errors = $this->save($posts, $post, $old, $challenge);
                     }

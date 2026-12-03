@@ -133,6 +133,14 @@ foreach ($isEdit ? $edit['images'] : [] as $image) {
             <?= field_error($errors, 'human_made') ?>
         </div>
 
+        <?php // The human check (Cloudflare Turnstile) for a NEW post. It is the same box as on the sign-up form. ?>
+        <?php if (!$isEdit): ?>
+            <div>
+                <div class="cf-turnstile" data-sitekey="<?= e(TURNSTILE_SITE_KEY) ?>"></div>
+                <?= field_error($errors, 'captcha') ?>
+            </div>
+        <?php endif; ?>
+
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
             <button type="button" class="btn btn-lg rounded-full sm:min-w-40" data-preview><?= icon('eye', 18) ?> Preview</button>
             <?php // The server checks the checkbox even when JavaScript is unavailable. ?>
@@ -168,3 +176,8 @@ foreach ($isEdit ? $edit['images'] : [] as $image) {
     </div>
     <form method="dialog" class="modal-backdrop"><button aria-label="Close">close</button></form>
 </dialog>
+
+<?php // This external script from Cloudflare shows the human check box above (only for a new post). ?>
+<?php if (!$isEdit): ?>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<?php endif; ?>

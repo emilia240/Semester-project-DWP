@@ -564,6 +564,21 @@ so every check that matters is repeated in PHP.
             list.classList.toggle('hidden', !steps.files.length); list.classList.toggle('flex', !!steps.files.length);
         });
 
+        // A NEW post has the Cloudflare human check. If the form is sent before the check is finished, the server refuses it and
+        // the chosen photos are lost. So we wait here until the check has written its answer into the form.
+        if ($('.cf-turnstile', pf)) {
+            pf.addEventListener('submit', function (event) {
+                var humanAnswer = pf.querySelector('[name="cf-turnstile-response"]');
+                if (!humanAnswer || humanAnswer.value === '') {
+                    event.preventDefault();
+                    // Close Preview first, so its dialog does not hide the warning.
+                    var preview = $('#modal-preview');
+                    if (preview.open) { preview.close(); }
+                    toast('One moment, the human check is still running. Please try again in a second.');
+                }
+            });
+        }
+
         // the Post button only works after the human-made box is ticked
         var pledge = $('[data-pledge]', pf), post = $('[data-post-btn]', pf);
         var sync = function () { post.disabled = !pledge.checked; };

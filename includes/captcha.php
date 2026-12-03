@@ -1,11 +1,11 @@
 <?php
 /*
-captcha.php = checks the sign-up form's Cloudflare Turnstile response.
-AuthController uses this to prevent sign-up unless Cloudflare confirms the check.
+captcha.php = checks the Cloudflare Turnstile response for sign-up and new posts.
+The controllers use this to stop the form unless Cloudflare confirms the check.
 The secret key stays on the server and is sent only to Cloudflare.
 */
 
-// A successful check returns null. Otherwise return a message for the sign-up form.
+// A successful check returns null. Otherwise return a message for the form.
 function captcha_check(): ?string
 {
     $token = $_POST['cf-turnstile-response'] ?? '';
@@ -32,7 +32,7 @@ function captcha_check(): ?string
     return null;
 }
 
-// Send the token to Cloudflare over HTTPS. No answer means sign-up must not continue.
+// Send the token to Cloudflare over HTTPS. No answer means the form must not continue.
 function captcha_ask_cloudflare(array $fields): ?array
 {
     if (!function_exists('curl_init')) {
@@ -46,7 +46,7 @@ function captcha_ask_cloudflare(array $fields): ?array
         return null;
     }
 
-    // Timeouts prevent a slow connection from keeping the sign-up page waiting indefinitely.
+    // Timeouts prevent a slow connection from keeping the page waiting indefinitely.
     curl_setopt_array($ch, [
         CURLOPT_POST           => true,
         CURLOPT_POSTFIELDS     => http_build_query($fields),
