@@ -1,7 +1,7 @@
 <?php
 /*
 The page of one board. Needs: $board (the board with its owner, from BoardModel::find), $posts (the cards of the posts on it,
-newest on the board first), $isOwner (is the logged-in member the owner), $postOrigin (so Back on a post comes back to this board).
+newest on the board first), $isOwner (is the logged-in member the owner), $isBoardSaved (did I save this board of somebody else), $postOrigin (so Back on a post comes back to this board).
 BoardController::show() has already checked who may see it: a public board is for everybody, a private board only for the owner.
 The owner can make the board public or private and delete it ("My saved" can do neither: it always stays private).
 Under each post the owner sees a Remove button. All the buttons are POST forms with a CSRF token.
@@ -62,6 +62,26 @@ if ($isPublic) {
                     <?= csrf_field() ?>
                     <input type="hidden" name="board_id" value="<?= (int)$board['BoardID'] ?>">
                 </form>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
+    <?php // Somebody else's public board: a member can save it (and take it away again). A visitor is asked to log in. ?>
+    <?php if ($isOwner === false): ?>
+        <div class="mt-5">
+            <?php if (logged_in()): ?>
+                <?php // Keep the original page and tab in the form address for the Back link after saving. ?>
+                <form method="post" action="<?= e(url_with_post_origin('save-board')) ?>">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="board_id" value="<?= (int)$board['BoardID'] ?>">
+                    <?php if ($isBoardSaved): ?>
+                        <button type="submit" class="btn btn-sm btn-outline rounded-full border-base-300 text-primary"><?= icon('check', 14) ?> Saved (click to remove)</button>
+                    <?php else: ?>
+                        <button type="submit" class="btn btn-sm btn-primary rounded-full"><?= icon('bookmark', 14) ?> Save board</button>
+                    <?php endif; ?>
+                </form>
+            <?php else: ?>
+                <a href="<?= e(url('login')) ?>" class="btn btn-sm btn-primary rounded-full">Log in to save this board</a>
             <?php endif; ?>
         </div>
     <?php endif; ?>

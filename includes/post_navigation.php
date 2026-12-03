@@ -12,7 +12,7 @@ function post_origin($value): array
     }
 
     $page = $value['page'];
-    if (!in_array($page, ['home', 'explore', 'profile', 'members', 'notifications', 'board'], true)) {
+    if (!in_array($page, ['home', 'explore', 'profile', 'members', 'notifications', 'board', 'saved'], true)) {
         return [];
     }
 
@@ -71,6 +71,13 @@ function post_origin($value): array
         }
         if ($page === 'profile' && isset($value['show']) && in_array($value['show'], ['all', 'published', 'draft'], true)) {
             $origin['show'] = $value['show'];
+        }
+    }
+
+    // The Saved page and the profile know two tabs.
+    if ($page === 'saved' || $page === 'profile') {
+        if (isset($value['tab']) && in_array($value['tab'], ['posts', 'boards'], true)) {
+            $origin['tab'] = $value['tab'];
         }
     }
 

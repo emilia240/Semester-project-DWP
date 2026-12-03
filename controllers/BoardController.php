@@ -3,6 +3,8 @@
 BoardController  =  boards: saving posts on them and the page of one board.
 
   show()           GET   the page of one board (public: everybody, private: only the owner, everybody else gets 403)
+  saved()          GET   the Saved page: tab "Saved posts" and tab "Saved boards"
+  saveBoard()      POST  save the public board of somebody else, or take it away again
   savePost()       POST  put a post on one of MY boards, or take it off again (the same button does both)
   newBoard()       POST  make a new board (and, from the post page, put the post on it right away)
   setPrivacy()     POST  make my board public or private
@@ -57,14 +59,107 @@ class BoardController extends BaseController
         $postModel = new PostModel($this->db);
         $posts     = $postModel->onBoard($boardId, 100, $viewerId);
 
+        // Did I save this board of somebody else? (Only a member who is not the owner can.)
+        $isBoardSaved = false;
+        if ($viewerId > 0 && $isOwner === false) {
+            $isBoardSaved = $boards->isBoardSaved($viewerId, $boardId);
+        }
+
         $this->render('board/show', [
             'title'      => $board['BoardName'],
             'board'      => $board,
             'posts'      => $posts,
             'isOwner'    => $isOwner,
+            'isBoardSaved' => $isBoardSaved,
             // The posts opened from here bring the member back to this board with the Back button.
             'postOrigin' => ['page' => 'board', 'id' => $boardId],
         ]);
+    }
+
+    // =================================================================
+    //   The Saved page (two tabs)
+    // =================================================================
+    public function saved(): void
+    {
+        $boards = new BoardModel($this->db);
+        $myId   = (int)$this->user['UserID'];
+
+        // Which tab? Only the word "boards" is understood. Anything else (or nothing) means the first tab, "posts".
+        $tab = 'posts';
+        if (isset($_GET['tab']) && $_GET['tab'] === 'boards') {
+            $tab = 'boards';
+        }
+
+        // The first tab shows the posts on my board "My saved". The second tab shows my own boards and the boards I saved.
+        $defaultBoardId = $boards->defaultBoardId($myId);
+        $posts          = [];
+        $myBoards       = [];
+        $savedBoards    = [];
+        if ($tab === 'posts' && $defaultBoardId > 0) {
+            $postModel = new PostModel($this->db);
+            $posts     = $postModel->onBoard($defaultBoardId, 100, $myId);
+        }
+        if ($tab === 'boards') {
+            $myBoards    = $boards->ofOwner($myId, false);
+            $savedBoards = $boards->savedBy($myId);
+        }
+
+        $this->render('board/saved', [
+            'title'          => 'Saved',
+            'tab'            => $tab,
+            'posts'          => $posts,
+            'myBoards'       => $myBoards,
+            'savedBoards'    => $savedBoards,
+            'defaultBoardId' => $defaultBoardId,
+            'postOrigin'     => ['page' => 'saved', 'tab' => $tab],
+        ]);
+    }
+
+    // =================================================================
+    //   Save the board of somebody else (or take it away again)
+    // =================================================================
+    public function saveBoard(): void
+    {
+        $this->checkForm();
+
+        $boards  = new BoardModel($this->db);
+        $myId    = (int)$this->user['UserID'];
+        $boardId = $this->readId('board_id');
+
+        $board = null;
+        if ($boardId > 0) {
+            $board = $boards->find($boardId);
+        }
+
+        // The board must exist and be public. A private board cannot be saved (nobody but the owner may even see it).
+        // A member cannot save his own board, and a board of a banned member is not shown to others.
+        $canSave = false;
+        if ($board !== null) {
+            $canSave = true;
+            if ((int)$board['IsPublic'] === 0) {
+                $canSave = false;
+            }
+            if ((int)$board['UserID'] === $myId) {
+                $canSave = false;
+            }
+            if (is_banned($board)) {
+                $canSave = false;
+            }
+        }
+        if ($canSave === false) {
+            flash_set('error', 'That board cannot be saved.');
+            redirect_to(url('saved', ['tab' => 'boards']));
+        }
+
+        // The model saves it, or takes it away if it is saved already. It answers true when the board is saved now.
+        $isSaved = $boards->toggleSavedBoard($myId, $boardId);
+        if ($isSaved) {
+            flash_set('success', 'Board saved. You find it on your Saved page.');
+        } else {
+            flash_set('info', 'Board removed from your saved boards.');
+        }
+        // Keep the checked page and tab so the board's Back link still works.
+        redirect_to(url_with_post_origin('board', ['id' => $boardId]));
     }
 
     // =================================================================
@@ -210,7 +305,7 @@ class BoardController extends BaseController
         } else {
             flash_set('error', 'The board could not be deleted.');
         }
-        redirect_to(url('profile'));
+        redirect_to(url('saved', ['tab' => 'boards']));
     }
 
     // =================================================================
@@ -263,6 +358,7 @@ class BoardController extends BaseController
     Where does the member land after a button? $back is a word from the form, and only the words below are understood:
       'home'  the feed, with its checked page and filters.
       'board' the page of the board (the Remove button under a post on a board page).
+      'saved' the Saved page, on the posts or boards tab.
       'post'  (or anything else)  the post page. url_with_post_origin() keeps the "from" part, so Back still works there.
     The address is always built by url(), never taken from the form, so nobody can send a member to another website.
     */
@@ -270,6 +366,13 @@ class BoardController extends BaseController
     {
         if ($back === 'board' && $boardId > 0) {
             return url('board', ['id' => $boardId]);
+        }
+        if ($back === 'saved') {
+            // A new-board form has no post ID, even when the name was invalid.
+            if ($postId === 0) {
+                return url('saved', ['tab' => 'boards']);
+            }
+            return url('saved');
         }
         // A feed form carries its checked origin in the address, not an arbitrary return URL.
         if ($back === 'home') {

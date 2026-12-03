@@ -53,3 +53,9 @@ check_navigation('Board return page', post_back_url() === 'index.php?page=board&
 // Only digits are accepted as the id of a board.
 $_GET['from'] = ['page' => 'board', 'id' => 'abc'];
 check_navigation('Board with a bad id', post_back_url() === 'index.php?page=board');
+
+// The Saved page keeps its tab. Any other word is dropped.
+$_GET['from'] = ['page' => 'saved', 'tab' => 'boards'];
+check_navigation('Saved boards tab', post_back_url() === 'index.php?page=saved&tab=boards');
+$_GET['from'] = ['page' => 'saved', 'tab' => 'nonsense'];
+check_navigation('Saved with a bad tab', post_back_url() === 'index.php?page=saved');
