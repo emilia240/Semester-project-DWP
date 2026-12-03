@@ -12,7 +12,7 @@ function post_origin($value): array
     }
 
     $page = $value['page'];
-    if (!in_array($page, ['home', 'explore', 'profile', 'members'], true)) {
+    if (!in_array($page, ['home', 'explore', 'profile', 'members', 'notifications'], true)) {
         return [];
     }
 

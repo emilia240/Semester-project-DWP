@@ -32,6 +32,10 @@ check_navigation('Home feed choices', post_back_url() === 'index.php?page=home&p
 $_GET['from'] = ['page' => 'profile', 'id' => '5', 'show' => 'draft'];
 check_navigation('Profile and filter', post_back_url() === 'index.php?page=profile&id=5&show=draft');
 
+// A post opened from a notification returns to the notification list.
+$_GET['from'] = ['page' => 'notifications'];
+check_navigation('Notifications return page', post_back_url() === 'index.php?page=notifications');
+
 // A shared link or an outside page never becomes a redirect to another site.
 $_GET = [];
 check_navigation('Shared post falls back to Home', post_back_url() === 'index.php?page=home');
