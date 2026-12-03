@@ -121,11 +121,24 @@ class HomeController extends BaseController
         }
         $hasNext = count($rows) > $perPage;
 
+        // Fetch the boards for the visible posts together, so the feed does not query once per card.
+        $visiblePosts = array_slice($rows, 0, $perPage);
+        $feedSaveBoards = [];
+        if (!$visitor && count($visiblePosts) > 0) {
+            $postIds = [];
+            foreach ($visiblePosts as $visiblePost) {
+                $postIds[] = (int)$visiblePost['PostID'];
+            }
+            $boardModel = new BoardModel($this->db);
+            $feedSaveBoards = $boardModel->forFeed($this->viewerId(), $postIds);
+        }
+
         $maker = $model->makerOfTheWeek();
 
         $this->render('home', [
             'title'   => site_name(),
-            'posts'   => array_slice($rows, 0, $perPage),
+            'posts'   => $visiblePosts,
+            'feedSaveBoards' => $feedSaveBoards,
             'hasNext' => $hasNext,
             // Do not offer a Next link that would lead back to the same maximum page.
             'atPageLimit' => !$visitor && $pg === self::MAX_PAGE && $hasNext,

@@ -254,7 +254,7 @@ $hasAside = !empty($coolest);
                 <p class="mt-5 font-display text-xl italic opacity-80">Makers you love and cherish in this community.</p>
             <?php endif; ?>
             <div class="tbh-feed mt-6 columns-1 gap-8 md:columns-2 <?= $hasAside ? '2xl:columns-3' : 'lg:columns-3' ?>">
-                <?php foreach ($posts as $p) { partial('post_card', ['p' => $p, 'back' => 'home', 'postOrigin' => $postOrigin]); } ?>
+                <?php foreach ($posts as $p) { partial('post_card', ['p' => $p, 'back' => 'home', 'postOrigin' => $postOrigin, 'user' => $user, 'saveBoards' => $feedSaveBoards[$p['PostID']] ?? []]); } ?>
             </div>
             <?php if ($user === null): ?>
                 <?php // Visitors only get a taste of the feed. ?>

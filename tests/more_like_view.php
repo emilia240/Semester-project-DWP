@@ -38,6 +38,7 @@ function show_test_post(array $moreLike): string
         'categories' => [], 'tags' => [], 'LikeCount' => 0, 'LikedByMe' => 0, 'AuthorShowLikes' => 1,
     ];
     $user = null;
+    $saveBoards = [];
     $showFollow = false;
     $isFollowing = false;
     $mine = false;
@@ -64,6 +65,11 @@ $similar = [
 ];
 
 $html = show_test_post([$similar]);
+$likePosition = strpos($html, 'aria-label="Like. Log in to like this post"');
+$commentPosition = strpos($html, 'aria-label="0 comments"');
+$savePosition = strpos($html, 'aria-label="Save. Log in to save this post"');
+$linkPosition = strpos($html, 'data-copy=');
+check_more_like('Post actions keep the requested order', $likePosition !== false && $likePosition < $commentPosition && $commentPosition < $savePosition && $savePosition < $linkPosition);
 $commentsPosition = strpos($html, 'id="comments"');
 $suggestionsPosition = strpos($html, 'id="more-like-h"');
 check_more_like('Suggestions appear after comments', $commentsPosition !== false && $suggestionsPosition > $commentsPosition);

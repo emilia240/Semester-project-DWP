@@ -80,6 +80,64 @@ class BoardModel
         return $rows;
     }
 
+    /*
+    Fetch the member's boards and their saved feed posts together, not one query per card.
+    The feed supplies at most one page of post IDs. Board uses idx_board_user and
+    BoardPost's primary key finds the saved posts for each board.
+    */
+    public function forFeed(int $userId, array $postIds): array
+    {
+        if (count($postIds) === 0) {
+            return [];
+        }
+
+        // Make one named placeholder for each post, so the IDs are never put into SQL text.
+        $names = [];
+        foreach ($postIds as $index => $postId) {
+            $names[] = ':post' . $index;
+        }
+        $postNames = implode(', ', $names);
+
+        $stmt = $this->db->prepare(
+            'SELECT b.BoardID, b.BoardName, b.IsDefault, b.IsPublic, bp.PostID
+               FROM `Board` b
+               LEFT JOIN `BoardPost` bp ON bp.BoardID = b.BoardID AND bp.PostID IN (' . $postNames . ')
+              WHERE b.UserID = :me
+              ORDER BY b.IsDefault DESC, b.BoardName ASC'
+        );
+        $stmt->bindValue(':me', $userId, PDO::PARAM_INT);
+        foreach ($postIds as $index => $postId) {
+            $stmt->bindValue($names[$index], $postId, PDO::PARAM_INT);
+        }
+        $stmt->execute();
+        $rows = $stmt->fetchAll();
+
+        // Remember each board once and which of the visible posts it contains.
+        $boards = [];
+        $saved = [];
+        foreach ($rows as $row) {
+            $boardId = (int)$row['BoardID'];
+            $boards[$boardId] = $row;
+            if ($row['PostID'] !== null) {
+                $saved[$boardId][(int)$row['PostID']] = true;
+            }
+        }
+
+        // Give every post its own board list with the same HasPost value as the post page.
+        $result = [];
+        foreach ($postIds as $postId) {
+            $result[$postId] = [];
+            foreach ($boards as $boardId => $board) {
+                $board['HasPost'] = 0;
+                if (isset($saved[$boardId][$postId])) {
+                    $board['HasPost'] = 1;
+                }
+                $result[$postId][] = $board;
+            }
+        }
+        return $result;
+    }
+
     // Can this post be saved? It must exist, be published, and its maker must not be banned (the same rule as the feed).
     public function postCanBeSaved(int $postId): bool
     {

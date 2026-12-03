@@ -1,0 +1,72 @@
+<?php
+/*
+Checks how the feed's board lists are built from example rows.
+The fake PDO below never connects to a database or executes SQL.
+Run with: php tests/board_feed.php
+*/
+require_once __DIR__ . '/../models/BoardModel.php';
+
+class ExampleBoardStatement extends PDOStatement
+{
+    public array $values = [];
+
+    public function __construct(private array $rows)
+    {
+    }
+
+    public function bindValue(string|int $param, mixed $value, int $type = PDO::PARAM_STR): bool
+    {
+        $this->values[$param] = $value;
+        return true;
+    }
+
+    public function execute(?array $params = null): bool
+    {
+        return true;
+    }
+
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        return $this->rows;
+    }
+}
+
+class ExampleBoardConnection extends PDO
+{
+    public int $prepared = 0;
+    public ExampleBoardStatement $statement;
+
+    public function __construct(array $rows)
+    {
+        $this->statement = new ExampleBoardStatement($rows);
+    }
+
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        $this->prepared++;
+        return $this->statement;
+    }
+}
+
+function check_board_feed(string $name, bool $correct): void
+{
+    if (!$correct) {
+        echo 'FAIL: ' . $name . PHP_EOL;
+        exit(1);
+    }
+    echo 'PASS: ' . $name . PHP_EOL;
+}
+
+// Two saved posts share one board; the other board has neither post.
+$rows = [
+    ['BoardID' => 7, 'BoardName' => 'My saved', 'IsDefault' => 1, 'IsPublic' => 0, 'PostID' => 10],
+    ['BoardID' => 7, 'BoardName' => 'My saved', 'IsDefault' => 1, 'IsPublic' => 0, 'PostID' => 11],
+    ['BoardID' => 8, 'BoardName' => 'Ideas', 'IsDefault' => 0, 'IsPublic' => 0, 'PostID' => null],
+];
+$db = new ExampleBoardConnection($rows);
+$model = new BoardModel($db);
+$boards = $model->forFeed(4, [10, 11, 12]);
+check_board_feed('Each post gets each board only once', count($boards[10]) === 2 && count($boards[11]) === 2 && count($boards[12]) === 2);
+check_board_feed('Saved state belongs to the correct post and board', $boards[10][0]['HasPost'] === 1 && $boards[11][0]['HasPost'] === 1 && $boards[12][0]['HasPost'] === 0 && $boards[10][1]['HasPost'] === 0);
+check_board_feed('One request carries the member and all post IDs', $db->prepared === 1 && $db->statement->values === [':me' => 4, ':post0' => 10, ':post1' => 11, ':post2' => 12]);
+check_board_feed('An empty feed needs no request', $model->forFeed(4, []) === [] && $db->prepared === 1);

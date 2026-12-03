@@ -54,19 +54,23 @@ $author = ['UserID' => $p['UserID'], 'FirstName' => $p['AuthorFirstName'], 'Last
 
     <?php // A draft has no heart (it is not public), so no footer either. ?>
     <?php if (!$p['IsDraft']): ?>
-        <footer class="mt-1 flex items-center gap-1 text-base-content/80">
+        <footer class="relative mt-1 flex flex-wrap items-center gap-1 text-base-content/80">
             <?php partial('like_button', ['p' => $p, 'back' => $back, 'postOrigin' => $postOrigin]); ?>
             <?php // The count includes visible comments and replies; the link opens the comment section. ?>
             <a href="<?= $link ?>#comments" class="btn btn-ghost btn-sm gap-1" aria-label="<?= (int)$p['CommentCount'] ?> comments"><?= icon('comment', 18) ?> <?= (int)$p['CommentCount'] ?></a>
-            <button type="button" class="btn btn-ghost btn-sm ml-auto" data-copy="<?= $shareLink ?>" aria-label="Copy link"><?= icon('link', 18) ?></button>
-            <?php
-            // A logged-in member can report a post that is not their own (the same rule as on the post page).
-            // === means "is exactly the same as"; (int) turns the text from the database into a number.
-            $canReport = logged_in() && (int)$_SESSION['user_id'] !== (int)$p['UserID'];
-            ?>
-            <?php if ($canReport): ?>
-                <a href="<?= e(url_with_post_origin('report-post', ['id' => $p['PostID']], $postOrigin)) ?>" class="btn btn-ghost btn-sm" aria-label="Report this post"><?= icon('flag', 18) ?></a>
-            <?php endif; ?>
+            <?php // The Save menu uses the boards already fetched for this feed page. ?>
+            <?php partial('save_box', ['post' => $p, 'saveBoards' => $saveBoards, 'user' => $user, 'back' => $back, 'postOrigin' => $postOrigin, 'iconOnly' => true]); ?>
+            <div class="ml-auto flex items-center gap-1">
+                <?php
+                // A logged-in member can report a post that is not their own (the same rule as on the post page).
+                // === means "is exactly the same as"; (int) turns the text from the database into a number.
+                $canReport = logged_in() && (int)$_SESSION['user_id'] !== (int)$p['UserID'];
+                ?>
+                <?php if ($canReport): ?>
+                    <a href="<?= e(url_with_post_origin('report-post', ['id' => $p['PostID']], $postOrigin)) ?>" class="btn btn-ghost btn-sm" aria-label="Report this post"><?= icon('flag', 18) ?></a>
+                <?php endif; ?>
+                <button type="button" class="btn btn-ghost btn-sm" data-copy="<?= $shareLink ?>" aria-label="Copy link"><?= icon('link', 18) ?></button>
+            </div>
         </footer>
     <?php endif; ?>
 </article>

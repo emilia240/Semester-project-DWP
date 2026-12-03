@@ -3,8 +3,8 @@
 One post: the pictures on the left, everything about it on the right.
 Needs: $post (from PostModel::find), $showFollow (show the Follow button), $isFollowing (I follow the author already), $mine (is the logged-in user the owner), $canDelete (owner or admin),
        $savedForm (the form just saved, or null).
-Likes and comments work. Saving and reporting come in later steps.
-Also needs: $moreLike (up to 4 cards of other posts with the same crafts or tags, can be empty), $comments, $commentTotal, $replyTo, $oldComment, $editId (the comment being edited, or 0), $editOld, and $reportNotice (feedback shown once).
+Likes, comments, saving on a board and reporting work.
+Also needs: $saveBoards (my boards with HasPost, empty for a visitor), $moreLike (up to 4 cards of other posts with the same crafts or tags, can be empty), $comments, $commentTotal, $replyTo, $oldComment, $editId (the comment being edited, or 0), $editOld, and $reportNotice (feedback shown once).
 */
 $files = array_map(fn($i) => $i['FileName'], $post['images']);
 $cover = $files[0];
@@ -108,14 +108,20 @@ $author = ['UserID' => $post['UserID'], 'FirstName' => $post['AuthorFirstName'],
 
             <p class="mt-4 text-sm opacity-80"><?= e(when($post['UploadedAt'])) ?></p>
 
-            <div class="mt-6 flex items-center gap-1 border-y border-base-300 py-3">
+            <div class="relative mt-6 flex flex-wrap items-center gap-1 border-y border-base-300 py-3">
                 <?php partial('like_button', ['p' => $post, 'back' => 'post']); ?>
                 <?php if (!$post['IsDraft']): ?><a href="#comments" class="btn btn-ghost btn-sm gap-1" aria-label="<?= (int)$commentTotal ?> comments"><?= icon('comment', 18) ?> <?= (int)$commentTotal ?></a><?php endif; ?>
-                <button type="button" class="btn btn-ghost btn-sm gap-1" data-copy="<?= e(url('post', ['id' => $post['PostID']])) ?>"><?= icon('link', 18) ?> Copy link</button>
-                <?php // Only a logged-in member can report, not the owner (it is their own post) and not a draft. The link opens the report page. ?>
-                <?php if (logged_in() && !$mine && !$post['IsDraft']): ?>
-                    <a href="<?= e(url_with_post_origin('report-post', ['id' => $post['PostID']])) ?>" class="btn btn-ghost btn-sm gap-1" aria-label="Report this post"><?= icon('flag', 18) ?> Report</a>
+                <?php // A draft cannot be saved because it is not public. ?>
+                <?php if (!$post['IsDraft']): ?>
+                    <?php partial('save_box', ['post' => $post, 'saveBoards' => $saveBoards, 'user' => $user]); ?>
                 <?php endif; ?>
+                <div class="ml-auto flex items-center gap-1">
+                    <?php // Only a logged-in member can report, not the owner (it is their own post) and not a draft. The link opens the report page. ?>
+                    <?php if (logged_in() && !$mine && !$post['IsDraft']): ?>
+                        <a href="<?= e(url_with_post_origin('report-post', ['id' => $post['PostID']])) ?>" class="btn btn-ghost btn-sm gap-1" aria-label="Report this post"><?= icon('flag', 18) ?> Report</a>
+                    <?php endif; ?>
+                    <button type="button" class="btn btn-ghost btn-sm gap-1" data-copy="<?= e(url('post', ['id' => $post['PostID']])) ?>"><?= icon('link', 18) ?> Copy link</button>
+                </div>
             </div>
 
             <?php if (!$post['IsDraft']): ?>

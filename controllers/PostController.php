@@ -134,10 +134,18 @@ class PostController extends BaseController
             $moreLike   = $postsModel->moreLike((int)$post['PostID'], 4, $this->viewerId());
         }
 
+        // The boards for the Save box: only for a logged-in member, and not for a draft (a draft cannot be saved).
+        $saveBoards = [];
+        if ($this->user !== null && !$post['IsDraft']) {
+            $boardModel = new BoardModel($this->db);
+            $saveBoards = $boardModel->forSaveBox((int)$this->user['UserID'], (int)$post['PostID']);
+        }
+
         $this->render('post/show', [
             'title' => $post['PostTitle'],
             'post'  => $post,
             'moreLike' => $moreLike,
+            'saveBoards' => $saveBoards,
             'showFollow'   => $showFollow,
             'isFollowing'  => $isFollowing,
             'comments'     => $thread['comments'],
