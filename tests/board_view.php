@@ -4,6 +4,8 @@ Checks the board page with example data, without connecting to a database.
 Run with: php tests/board_view.php
 */
 define('ROOT_PATH', dirname(__DIR__));
+// The visitor home page needs a site name even when no settings are loaded.
+define('SITE_NAME', 'To Be Human');
 require_once ROOT_PATH . '/includes/functions.php';
 require_once ROOT_PATH . '/includes/view.php';
 require_once ROOT_PATH . '/includes/post_navigation.php';
@@ -26,6 +28,21 @@ class ExampleBoardPageConnection extends PDO
     {
     }
 }
+
+// The home page reads a site name; this example model never asks a database.
+class SiteSettingModel
+{
+    public function __construct(PDO $db)
+    {
+    }
+
+    public function name(): string
+    {
+        return SITE_NAME;
+    }
+}
+
+$db = new ExampleBoardPageConnection();
 
 function check_board_view(string $name, bool $correct): void
 {
@@ -87,3 +104,64 @@ $backAddress->setAccessible(true);
 check_board_view('New board errors stay on Boards tab', $backAddress->invoke($controller, 'saved', 0, 0) === 'index.php?page=saved&tab=boards');
 check_board_view('New boards return to Boards tab', $backAddress->invoke($controller, 'saved', 0, 7) === 'index.php?page=saved&tab=boards');
 check_board_view('Removing a saved post returns to Posts tab', $backAddress->invoke($controller, 'saved', 10, 7) === 'index.php?page=saved');
+
+// These example boards exercise the actual tabs without reading the database.
+function show_test_profile_tab(bool $isOwn, bool $hidden, string $tab): string
+{
+    $member = [
+        'UserID' => 2, 'FirstName' => 'A', 'LastName' => 'Maker', 'Username' => 'maker',
+        'Badge' => null, 'CreatedAt' => '2026-01-01', 'Tagline' => null, 'AboutText' => null,
+    ];
+    $boardRows = [[
+        'BoardID' => 7, 'BoardName' => 'Example board', 'OwnerUsername' => 'maker',
+        'PostCount' => 1, 'CoverFile' => null, 'IsPublic' => 0,
+    ]];
+    $postOrigin = ['page' => 'profile', 'id' => 2, 'show' => 'all', 'tab' => $tab];
+    $crafts = [];
+    $links = [];
+    $posts = [];
+    $show = 'all';
+    $publishedCount = 0;
+    $followers = 0;
+    $following = 0;
+    $showFollowers = true;
+    $isFollowing = false;
+    ob_start();
+    require ROOT_PATH . '/views/profile/show.php';
+    return ob_get_clean();
+}
+
+$ownBoards = show_test_profile_tab(true, false, 'boards');
+check_board_view('Own boards show their visibility and no post filters', strpos($ownBoards, 'Private</span>') !== false && strpos($ownBoards, 'Drafts are only visible') === false);
+check_board_view('Profile board links keep the Boards tab', strpos($ownBoards, 'from%5Btab%5D=boards') !== false);
+$ownPosts = show_test_profile_tab(true, false, 'posts');
+check_board_view('Post filters remain on the Posts tab', strpos($ownPosts, 'Drafts are only visible') !== false && strpos($ownPosts, 'Example board') === false);
+$otherBoards = show_test_profile_tab(false, false, 'boards');
+check_board_view('Other profile tabs keep the member ID', strpos($otherBoards, 'tab=boards&amp;id=2') !== false);
+check_board_view('Other boards have no visibility label', strpos($otherBoards, 'badge-neutral') === false);
+$hiddenProfile = show_test_profile_tab(false, true, 'boards');
+check_board_view('Hidden profiles show no board cards or tabs', strpos($hiddenProfile, 'Example board') === false && strpos($hiddenProfile, 'aria-label="Profile"') === false);
+
+function show_test_home_boards(?array $user, array $boardRows): string
+{
+    $tab = 'boards';
+    $sort = 'hot';
+    $pg = 1;
+    $pickedIds = [];
+    $postOrigin = ['page' => 'home', 'tab' => 'boards'];
+    $maker = null;
+    $coolest = [];
+    $pins = [];
+    ob_start();
+    require ROOT_PATH . '/views/home.php';
+    return ob_get_clean();
+}
+
+$exampleBoards = [[
+    'BoardID' => 7, 'BoardName' => 'Example board', 'OwnerUsername' => 'maker',
+    'PostCount' => 1, 'CoverFile' => null, 'IsPublic' => 1,
+]];
+$visitorHome = show_test_home_boards(null, $exampleBoards);
+check_board_view('Visitors see public board cards with a Boards return link', strpos($visitorHome, 'Example board') !== false && strpos($visitorHome, 'from%5Btab%5D=boards') !== false);
+$memberHome = show_test_home_boards(['FirstName' => 'Mira', 'RoleName' => 'member'], []);
+check_board_view('Empty Boards tab has a friendly message', strpos($memberHome, 'No public boards yet') !== false);

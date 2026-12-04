@@ -102,6 +102,23 @@ class ProfileController extends BaseController
             $posts = $kept;
         }
 
+        // The address chooses Boards only for the exact word "boards".
+        $tab = 'posts';
+        if (isset($_GET['tab']) && $_GET['tab'] === 'boards') {
+            $tab = 'boards';
+        }
+
+        // On a visible profile, owners see all their boards and others see public boards.
+        $boardRows = [];
+        if ($hidden === false && $tab === 'boards') {
+            $boardModel = new BoardModel($this->db);
+            $onlyPublic = true;
+            if ($isOwn) {
+                $onlyPublic = false;
+            }
+            $boardRows = $boardModel->ofOwner($profileId, $onlyPublic);
+        }
+
         // Step 10: crafts, links, the follower numbers and "do I follow this member?" (the model asks the database).
         $crafts      = [];
         $links       = [];
@@ -133,8 +150,10 @@ class ProfileController extends BaseController
             'hidden'         => $hidden,
             'posts'          => $posts,
             'show'           => $show,
-            // Return to this member and the selected post filter.
-            'postOrigin'     => ['page' => 'profile', 'id' => $profileId, 'show' => $show],
+            'tab'            => $tab,
+            'boardRows'      => $boardRows,
+            // Return to this member, tab and post filter.
+            'postOrigin'     => ['page' => 'profile', 'id' => $profileId, 'show' => $show, 'tab' => $tab],
             'crafts'         => $crafts,
             'links'          => $links,
             'publishedCount' => $publishedCount,

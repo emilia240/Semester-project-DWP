@@ -15,7 +15,7 @@ The tabs:
                             most likes and comments lately come first (view hot_posts), then the newest.
                             For a visitor: the most liked and commented lately first.
                sort=newest  the newest posts first
-  boards     empty for now (the boards will come later)
+  boards     the public boards of everybody (cards of boards, not posts)
   following  the newest posts of the members I follow (members only: a visitor who asks for it gets the Hot feed)
 The craft chips ("Your categories") sit on the Hot feed of a member. One chip for each craft the member picked on their profile.
 Click a chip to tick it: the feed then shows ONLY posts that have one of the ticked crafts. Nothing ticked = the normal feed.
@@ -109,7 +109,7 @@ class HomeController extends BaseController
             }
         }
 
-        // Which posts? One list for each tab. The Boards tab has no posts yet, so its list stays empty.
+        // The Boards tab shows boards instead of posts, so its post list stays empty.
         $rows = [];
         if ($tab === 'hot' && $sort === 'newest') {
             $rows = $model->latest($perPage + 1, $offset, $this->viewerId(), $pickedIds);
@@ -133,12 +133,20 @@ class HomeController extends BaseController
             $feedSaveBoards = $boardModel->forFeed($this->viewerId(), $postIds);
         }
 
+        // On the Boards tab, ask for up to 24 public boards with visible posts.
+        $boardRows = [];
+        if ($tab === 'boards') {
+            $boardModel = new BoardModel($this->db);
+            $boardRows = $boardModel->publicBoards(24);
+        }
+
         $maker = $model->makerOfTheWeek();
 
         $this->render('home', [
             'title'   => site_name(),
             'posts'   => $visiblePosts,
             'feedSaveBoards' => $feedSaveBoards,
+            'boardRows' => $boardRows,
             'hasNext' => $hasNext,
             // Do not offer a Next link that would lead back to the same maximum page.
             'atPageLimit' => !$visitor && $pg === self::MAX_PAGE && $hasNext,

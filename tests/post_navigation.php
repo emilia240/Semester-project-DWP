@@ -59,3 +59,9 @@ $_GET['from'] = ['page' => 'saved', 'tab' => 'boards'];
 check_navigation('Saved boards tab', post_back_url() === 'index.php?page=saved&tab=boards');
 $_GET['from'] = ['page' => 'saved', 'tab' => 'nonsense'];
 check_navigation('Saved with a bad tab', post_back_url() === 'index.php?page=saved');
+
+// Board links remember which Boards tab the member came from.
+$_GET['from'] = ['page' => 'home', 'tab' => 'boards'];
+check_navigation('Home boards tab', post_back_url() === 'index.php?page=home&tab=boards');
+$_GET['from'] = ['page' => 'profile', 'id' => '5', 'tab' => 'boards'];
+check_navigation('Profile boards tab', post_back_url() === 'index.php?page=profile&id=5&tab=boards');

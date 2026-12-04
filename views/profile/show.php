@@ -8,13 +8,13 @@ Needs:
   $hidden          true when the profile is private and I may not see it
   $posts           the posts to show (rows from PostModel::forUser), already filtered by $show
   $show            'all', 'published' or 'draft' (only used on my own profile)
+  $tab             'posts' or 'boards', $boardRows = the boards for the Boards tab
   $crafts          the names of the crafts the member picked
   $links           the web addresses the member put on the profile
   $publishedCount  the number of published posts
   $followers, $following   the follower numbers, $showFollowers = may they be shown
   $isFollowing     true when I already follow this member (the button then says Unfollow)
 Everything that comes from the database goes through e().
-Not built yet (it comes in later steps): Report, the Boards tab.
 */
 $fullName = $member['FirstName'] . ' ' . $member['LastName'];
 ?>
@@ -118,7 +118,26 @@ $fullName = $member['FirstName'] . ' ' . $member['LastName'];
 
     <?php if ($hidden === false): ?>
 
-        <h2 class="mt-10 border-b border-base-300 pb-2 text-base font-bold">Posts</h2>
+        <?php // Links switch tabs and keep the member's ID on someone else's profile. ?>
+        <nav class="tabs tabs-border mt-10" aria-label="Profile">
+            <?php foreach (['posts' => 'Posts', 'boards' => 'Boards'] as $tabKey => $tabName): ?>
+                <?php
+                $tabQuery = ['tab' => $tabKey];
+                if ($isOwn === false) {
+                    $tabQuery['id'] = $postOrigin['id'];
+                }
+                $tabClass = 'tab text-base font-bold first:pl-0';
+                $tabCurrent = '';
+                if ($tabKey === $tab) {
+                    $tabClass .= ' tab-active';
+                    $tabCurrent = ' aria-current="page"';
+                }
+                ?>
+                <a class="<?= e($tabClass) ?>" href="<?= e(url('profile', $tabQuery)) ?>"<?= $tabCurrent ?>><?= e($tabName) ?></a>
+            <?php endforeach; ?>
+        </nav>
+
+        <?php if ($tab === 'posts'): ?>
 
         <?php if ($isOwn): ?>
             <?php // The filter buttons. The current one is dark. ?>
@@ -174,6 +193,27 @@ $fullName = $member['FirstName'] . ' ' . $member['LastName'];
                     <a href="<?= e(url('create')) ?>" class="btn btn-primary mt-5 rounded-full">Create a post</a>
                 <?php endif; ?>
             </div>
+        <?php endif; ?>
+
+        <?php else: ?>
+            <?php // Own boards show their visibility; other members only see public boards. ?>
+            <?php if (count($boardRows) > 0): ?>
+                <div class="mt-8 columns-2 gap-5 md:columns-3 lg:columns-4">
+                    <?php foreach ($boardRows as $b): ?>
+                        <?php partial('board_card', ['b' => $b, 'postOrigin' => $postOrigin, 'showOwner' => false, 'showVisibility' => $isOwn]); ?>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <div class="tbh-card mt-8 p-10 text-center">
+                    <p class="font-display text-2xl font-semibold">No boards here yet</p>
+                    <?php if ($isOwn): ?>
+                        <p class="mt-2 opacity-80">Make a board from the Save button on a post, or on your Saved page.</p>
+                        <a href="<?= e(url('saved', ['tab' => 'boards'])) ?>" class="btn btn-primary mt-5 rounded-full">Go to Saved boards</a>
+                    <?php else: ?>
+                        <p class="mt-2 opacity-80">This maker has no public boards.</p>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
         <?php endif; ?>
 
     <?php endif; ?>

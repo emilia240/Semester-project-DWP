@@ -6,7 +6,7 @@ The front page. One address, three versions:
   admin (RoleName = admin)     "Hi Boss" + a button to the admin area
 Under the top part: the feed with the tabs "Hot feed", "Boards" and "Following" (members only), and next to it the box "Coolest this week".
 Inside the Hot feed buttons sort by "Hot" or "Newest". A member also sees the craft chips "Your chosen categories" there, with a link to change them. The maker of the week sits next to the greeting.
-Needs: $user, $posts (the cards to show), $tab ('hot', 'boards' or 'following'), $sort ('hot' or 'newest'), $coolest (up to 4 cards for "Coolest this week"),
+Needs: $user, $posts (the cards to show), $boardRows (public boards on the Boards tab), $tab ('hot', 'boards' or 'following'), $sort ('hot' or 'newest'), $coolest (up to 4 cards for "Coolest this week"),
        $maker (the maker of the week, or null: then the card is left out), $makerComments (their post's newest comments, may be empty),
        $chips (the craft chips of a member: name, on or off, link), $pickedIds (the ticked craft ids), $clearUrl (the Hot feed without ticks),
        $pg (the page number), $hasNext (is there a next page?), $atPageLimit,
@@ -244,11 +244,19 @@ $hasAside = !empty($coolest);
         <?php endif; ?>
 
         <?php if ($tab === 'boards'): ?>
-            <?php // Boards are not built yet: an empty tab with a friendly note. ?>
-            <div class="tbh-card mt-8 p-10 text-center">
-                <p class="font-display text-2xl font-semibold">Boards are coming soon</p>
-                <p class="mx-auto mt-2 max-w-md opacity-80">Soon you can collect the posts you love on boards of your own, and look at the boards other makers have made.</p>
-            </div>
+            <?php // The board links remember this tab for the Back button. ?>
+            <?php if (count($boardRows) > 0): ?>
+                <div class="mt-8 columns-2 gap-5 md:columns-3">
+                    <?php foreach ($boardRows as $b): ?>
+                        <?php partial('board_card', ['b' => $b, 'postOrigin' => $postOrigin]); ?>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <div class="tbh-card mt-8 p-10 text-center">
+                    <p class="font-display text-2xl font-semibold">No public boards yet</p>
+                    <p class="mx-auto mt-2 max-w-md opacity-80">Save posts on a board of your own and make it public: it will show up here for everybody.</p>
+                </div>
+            <?php endif; ?>
         <?php elseif ($posts): ?>
             <?php if ($tab === 'following'): ?>
                 <p class="mt-5 font-display text-xl italic opacity-80">Makers you love and cherish in this community.</p>
