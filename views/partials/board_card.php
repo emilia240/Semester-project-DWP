@@ -35,7 +35,7 @@ if (logged_in() && (int)$_SESSION['user_id'] === (int)$b['UserID']) {
 $pictures = [$b['CoverFile'], $b['Cover2File'], $b['Cover3File']];
 ?>
 <article class="tbh-card overflow-hidden">
-    <a href="<?= e($link) ?>" class="grid aspect-[4/3] grid-cols-3 grid-rows-2 gap-0.5 bg-base-300" aria-label="Open the board <?= e($b['BoardName']) ?>">
+    <a href="<?= e($link) ?>" class="grid aspect-[16/9] grid-cols-3 grid-rows-2 gap-0.5 bg-base-300" aria-label="Open the board <?= e($b['BoardName']) ?>">
         <?php if ($pictures[0] === null): ?>
             <?php // A board with no posts uses a bookmark instead of a cover picture. ?>
             <span class="col-span-3 row-span-2 flex items-center justify-center opacity-80"><?= icon('bookmark', 40) ?></span>

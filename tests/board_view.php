@@ -193,6 +193,7 @@ $_SESSION = ['user_id' => 1];
 $_GET = [];
 $notSaved = show_test_board_card([], []);
 check_board_view('Card shows pictures, escaped description, count and escaped name', strpos($notSaved, 'a.jpg') !== false && strpos($notSaved, 'b.jpg') !== false && strpos($notSaved, 'Quiet &lt;hands&gt;') !== false && strpos($notSaved, '3 posts') !== false && strpos($notSaved, 'Slow &lt;stitching&gt;') !== false);
+check_board_view('Board card mosaic uses a shorter 16:9 frame', strpos($notSaved, 'aspect-[16/9]') !== false);
 check_board_view('Card has an empty square when the board has fewer than three posts', strpos($notSaved, '<span class="bg-base-200"></span>') !== false);
 check_board_view('An unsaved card has a Save board action that returns to the list', strpos($notSaved, 'Save board</button>') !== false && strpos($notSaved, 'name="back" value="list"') !== false);
 $savedBoardCard = show_test_board_card(['IsSaved' => 1], []);
