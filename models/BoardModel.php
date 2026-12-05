@@ -30,7 +30,7 @@ class BoardModel
     public function find(int $boardId): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT b.BoardID, b.UserID, b.BoardName, b.IsDefault, b.IsPublic, b.CreatedAt,
+            'SELECT b.BoardID, b.UserID, b.BoardName, b.Description, b.IsDefault, b.IsPublic, b.CreatedAt,
                     u.Username AS OwnerUsername, u.FirstName AS OwnerFirstName, u.LastName AS OwnerLastName,
                     u.AvatarFile AS OwnerAvatarFile, u.IsBanned, u.BannedUntil
                FROM `Board` b
@@ -184,10 +184,15 @@ class BoardModel
     The count, newest date and cover only use published posts by makers without a running ban, like the board page.
     The BoardPost primary key starts with BoardID, so it helps find each board's posts.
     */
-    private function cards(string $join, string $where, array $params, string $order, int $limit): array
+    private function cards(string $join, string $where, array $params, string $order, int $limit, int $viewerId): array
     {
+        // The card can show the covers of the three newest visible posts.
+        $cover1 = $this->coverSql(0);
+        $cover2 = $this->coverSql(1);
+        $cover3 = $this->coverSql(2);
+
         $stmt = $this->db->prepare(
-            "SELECT b.BoardID, b.UserID, b.BoardName, b.IsDefault, b.IsPublic, u.Username AS OwnerUsername,
+            "SELECT b.BoardID, b.UserID, b.BoardName, b.Description, b.IsDefault, b.IsPublic, u.Username AS OwnerUsername,
                     (SELECT COUNT(*)
                        FROM `BoardPost` bp
                        JOIN `Post` p ON p.PostID = bp.PostID
@@ -200,15 +205,10 @@ class BoardModel
                        JOIN `User` maker ON maker.UserID = p.UserID
                       WHERE bp.BoardID = b.BoardID AND p.IsDraft = 0
                         AND (maker.IsBanned = 0 OR maker.BannedUntil <= NOW())) AS LastAddedAt,
-                    (SELECT i.FileName
-                       FROM `BoardPost` bp
-                       JOIN `Post` p ON p.PostID = bp.PostID
-                       JOIN `User` maker ON maker.UserID = p.UserID
-                       JOIN `PostImage` i ON i.PostID = p.PostID AND i.Position = 1
-                      WHERE bp.BoardID = b.BoardID AND p.IsDraft = 0
-                        AND (maker.IsBanned = 0 OR maker.BannedUntil <= NOW())
-                      ORDER BY bp.AddedAt DESC
-                      LIMIT 1) AS CoverFile
+                    ($cover1) AS CoverFile,
+                    ($cover2) AS Cover2File,
+                    ($cover3) AS Cover3File,
+                    EXISTS (SELECT 1 FROM `UserSavedBoard` sb WHERE sb.BoardID = b.BoardID AND sb.UserID = :viewer) AS IsSaved
                FROM `Board` b
                JOIN `User` u ON u.UserID = b.UserID
                $join
@@ -219,32 +219,50 @@ class BoardModel
         foreach ($params as $name => $value) {
             $stmt->bindValue($name, $value, PDO::PARAM_INT);
         }
+        // Use the viewer's ID to check whether they saved each board.
+        $stmt->bindValue(':viewer', $viewerId, PDO::PARAM_INT);
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
         $rows = $stmt->fetchAll();
         return $rows;
     }
 
+    // Find one cover at the given position, excluding drafts and banned makers.
+    // OFFSET skips earlier covers; the position is chosen in this file, not by the visitor.
+    private function coverSql(int $skip): string
+    {
+        return 'SELECT i.FileName
+                  FROM `BoardPost` bp
+                  JOIN `Post` p ON p.PostID = bp.PostID
+                  JOIN `User` maker ON maker.UserID = p.UserID
+                  JOIN `PostImage` i ON i.PostID = p.PostID AND i.Position = 1
+                 WHERE bp.BoardID = b.BoardID AND p.IsDraft = 0
+                   AND (maker.IsBanned = 0 OR maker.BannedUntil <= NOW())
+                 ORDER BY bp.AddedAt DESC, bp.PostID DESC
+                 LIMIT 1 OFFSET ' . (int)$skip;
+    }
+
     // The boards of ONE member. $onlyPublic = true: only the public ones (what everybody else may see). "My saved" is left out here.
-    public function ofOwner(int $ownerId, bool $onlyPublic): array
+    // The viewer ID tells the cards whether this viewer saved a board.
+    public function ofOwner(int $ownerId, bool $onlyPublic, int $viewerId): array
     {
         $where = 'WHERE b.UserID = :owner AND b.IsDefault = 0';
         if ($onlyPublic) {
             $where = $where . ' AND b.IsPublic = 1';
         }
-        $rows = $this->cards('', $where, [':owner' => $ownerId], 'b.BoardName ASC', 100);
+        $rows = $this->cards('', $where, [':owner' => $ownerId], 'b.BoardName ASC', 100, $viewerId);
         return $rows;
     }
 
     // The public boards of everybody, with at least one visible post, the board with the newest visible post first.
-    public function publicBoards(int $limit): array
+    public function publicBoards(int $limit, int $viewerId): array
     {
         $where = 'WHERE b.IsPublic = 1 AND b.IsDefault = 0 AND ' . self::OWNER_OK
                . ' AND EXISTS (SELECT 1 FROM `BoardPost` x JOIN `Post` xp ON xp.PostID = x.PostID
                               JOIN `User` maker ON maker.UserID = xp.UserID
                               WHERE x.BoardID = b.BoardID AND xp.IsDraft = 0
                                 AND (maker.IsBanned = 0 OR maker.BannedUntil <= NOW()))';
-        $rows = $this->cards('', $where, [], 'LastAddedAt DESC, b.BoardID DESC', $limit);
+        $rows = $this->cards('', $where, [], 'LastAddedAt DESC, b.BoardID DESC', $limit, $viewerId);
         return $rows;
     }
 
@@ -253,7 +271,7 @@ class BoardModel
     {
         $join  = 'JOIN `UserSavedBoard` s ON s.BoardID = b.BoardID AND s.UserID = :me';
         $where = 'WHERE b.IsPublic = 1 AND ' . self::OWNER_OK;
-        $rows  = $this->cards($join, $where, [':me' => $userId], 's.SavedAt DESC', 100);
+        $rows  = $this->cards($join, $where, [':me' => $userId], 's.SavedAt DESC', 100, $userId);
         return $rows;
     }
 
@@ -261,12 +279,25 @@ class BoardModel
     //   Changing (the controller has checked the CSRF token before it calls these)
     // =================================================================
 
-    // Make a new board for this member. A new board is private. Returns the id of the new board.
-    public function create(int $userId, string $name): int
+    // An empty description becomes NULL. The board is private unless the member selects public.
+    public function create(int $userId, string $name, string $description, bool $isPublic): int
     {
-        $stmt = $this->db->prepare('INSERT INTO `Board` (UserID, BoardName, IsDefault, IsPublic) VALUES (:me, :name, 0, 0)');
+        $descriptionValue = null;
+        if ($description !== '') {
+            $descriptionValue = $description;
+        }
+        $publicValue = 0;
+        if ($isPublic) {
+            $publicValue = 1;
+        }
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO `Board` (UserID, BoardName, Description, IsDefault, IsPublic) VALUES (:me, :name, :description, 0, :public)'
+        );
         $stmt->bindValue(':me', $userId, PDO::PARAM_INT);
         $stmt->bindValue(':name', $name);
+        $stmt->bindValue(':description', $descriptionValue);
+        $stmt->bindValue(':public', $publicValue, PDO::PARAM_INT);
         $stmt->execute();
         $newId = (int)$this->db->lastInsertId();   // lastInsertId() = the id the database just gave to the new row
         return $newId;

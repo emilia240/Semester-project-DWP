@@ -224,6 +224,7 @@ User follows User (recursive M:N)
 | BoardID | INT UNSIGNED | **PK** |  |
 | UserID | INT UNSIGNED | *FK -> User* |  |
 | BoardName | VARCHAR(50) |  |  |
+| Description | VARCHAR(200) | NULL |  |
 | IsDefault | TINYINT(1) |  | 0 |
 | IsPublic | TINYINT(1) |  | 0 |
 | CreatedAt | DATETIME |  | CURRENT_TIMESTAMP |

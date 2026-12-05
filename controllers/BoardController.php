@@ -19,6 +19,9 @@ class BoardController extends BaseController
     // A board name is 1 to 50 characters (the column Board.BoardName is VARCHAR(50)).
     public const NAME_MAX = 50;
 
+    // Board descriptions are optional and have at most 200 characters.
+    public const DESCRIPTION_MAX = 200;
+
     // =================================================================
     //   The page of one board
     // =================================================================
@@ -100,7 +103,7 @@ class BoardController extends BaseController
             $posts     = $postModel->onBoard($defaultBoardId, 100, $myId);
         }
         if ($tab === 'boards') {
-            $myBoards    = $boards->ofOwner($myId, false);
+            $myBoards    = $boards->ofOwner($myId, false, $myId);
             $savedBoards = $boards->savedBy($myId);
         }
 
@@ -202,7 +205,7 @@ class BoardController extends BaseController
     }
 
     // =================================================================
-    //   A new board (private at first; the owner can make it public on the board page)
+    //   A new board (name, optional description, and a switch for public or private)
     // =================================================================
     public function newBoard(): void
     {
@@ -213,6 +216,7 @@ class BoardController extends BaseController
         $postId = $this->readId('post_id');   // 0 when the form is not on a post page
         $back   = post_str('back');
         $name   = post_str('name');
+        $description = post_str('description');
 
         // The name: 1 to 50 characters, and not used by another board of mine.
         // mb_strlen() counts letters, not bytes, so "ä" counts as one.
@@ -226,7 +230,19 @@ class BoardController extends BaseController
             redirect_to($this->backAddress($back, $postId, 0));
         }
 
-        $newBoardId = $boards->create($myId, $name);
+        // A description may be empty, but it must fit in the database column.
+        if (mb_strlen($description) > self::DESCRIPTION_MAX) {
+            flash_set('error', 'The description can have at most ' . self::DESCRIPTION_MAX . ' characters.');
+            redirect_to($this->backAddress($back, $postId, 0));
+        }
+
+        // A checked switch sends "1"; without it, the board stays private.
+        $isPublic = false;
+        if (post_str('is_public') === '1') {
+            $isPublic = true;
+        }
+
+        $newBoardId = $boards->create($myId, $name, $description, $isPublic);
 
         // On a post page the post goes on the new board right away.
         if ($postId > 0 && $boards->postCanBeSaved($postId)) {

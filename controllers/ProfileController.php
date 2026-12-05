@@ -116,7 +116,7 @@ class ProfileController extends BaseController
             if ($isOwn) {
                 $onlyPublic = false;
             }
-            $boardRows = $boardModel->ofOwner($profileId, $onlyPublic);
+            $boardRows = $boardModel->ofOwner($profileId, $onlyPublic, $myId);
         }
 
         // Step 10: crafts, links, the follower numbers and "do I follow this member?" (the model asks the database).

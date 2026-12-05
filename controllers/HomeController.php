@@ -137,7 +137,7 @@ class HomeController extends BaseController
         $boardRows = [];
         if ($tab === 'boards') {
             $boardModel = new BoardModel($this->db);
-            $boardRows = $boardModel->publicBoards(24);
+            $boardRows = $boardModel->publicBoards(24, $this->viewerId());
         }
 
         $maker = $model->makerOfTheWeek();

@@ -418,6 +418,8 @@ CREATE TABLE `Board` (
     `BoardID`   INT UNSIGNED AUTO_INCREMENT NOT NULL PRIMARY KEY,
     `UserID`    INT UNSIGNED NOT NULL,
     `BoardName` VARCHAR(50)  NOT NULL,
+    -- Optional short text shown on board cards and the board page.
+    `Description` VARCHAR(200) NULL,
     -- 1 = "My saved"
     `IsDefault` TINYINT(1)   NOT NULL DEFAULT 0,
     -- 0 = private

@@ -35,6 +35,7 @@ class ExampleBoardConnection extends PDO
 {
     public int $prepared = 0;
     public ExampleBoardStatement $statement;
+    public string $query = '';
 
     public function __construct(array $rows)
     {
@@ -44,7 +45,13 @@ class ExampleBoardConnection extends PDO
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         $this->prepared++;
+        $this->query = $query;
         return $this->statement;
+    }
+
+    public function lastInsertId(?string $name = null): string|false
+    {
+        return '7';
     }
 }
 
@@ -70,3 +77,19 @@ check_board_feed('Each post gets each board only once', count($boards[10]) === 2
 check_board_feed('Saved state belongs to the correct post and board', $boards[10][0]['HasPost'] === 1 && $boards[11][0]['HasPost'] === 1 && $boards[12][0]['HasPost'] === 0 && $boards[10][1]['HasPost'] === 0);
 check_board_feed('One request carries the member and all post IDs', $db->prepared === 1 && $db->statement->values === [':me' => 4, ':post0' => 10, ':post1' => 11, ':post2' => 12]);
 check_board_feed('An empty feed needs no request', $model->forFeed(4, []) === [] && $db->prepared === 1);
+
+// Check the new board values without running an INSERT.
+$db = new ExampleBoardConnection([]);
+$model = new BoardModel($db);
+$newId = $model->create(4, 'Ideas', '', false);
+check_board_feed('An empty description is NULL and a board starts private', $newId === 7 && $db->statement->values[':description'] === null && $db->statement->values[':public'] === 0);
+$model->create(4, 'Crafts', 'My ideas', true);
+check_board_feed('A description and public choice are passed to the database', $db->statement->values[':description'] === 'My ideas' && $db->statement->values[':public'] === 1);
+
+// Each list passes the viewer ID so the card can show whether they saved it.
+$model->publicBoards(24, 4);
+check_board_feed('Public boards use the viewer and the requested limit', $db->statement->values[':viewer'] === 4 && $db->statement->values[':limit'] === 24);
+$model->ofOwner(2, true, 4);
+check_board_feed('Another member sees only public boards', strpos($db->query, 'b.IsPublic = 1') !== false && $db->statement->values[':owner'] === 2 && $db->statement->values[':viewer'] === 4);
+$model->ofOwner(4, false, 4);
+check_board_feed('An owner can see private boards too', strpos($db->query, 'b.IsPublic = 1') === false);
