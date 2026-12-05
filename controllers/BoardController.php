@@ -196,12 +196,36 @@ class BoardController extends BaseController
 
         // The model puts the post on the board, or takes it off. It answers true when the post is ON the board now.
         $isOnBoard = $boards->toggleSavedPost($boardId, $postId);
-        if ($isOnBoard) {
+        $isDefault = ((int)$board['IsDefault'] === 1);
+        if ($isOnBoard && $isDefault) {
+            flash_set('success', 'Post saved.');
+        } elseif ($isOnBoard) {
             flash_set('success', 'Saved to “' . $board['BoardName'] . '”.');
+        } elseif ($isDefault) {
+            flash_set('info', 'Removed from your saved posts.');
         } else {
             flash_set('info', 'Removed from “' . $board['BoardName'] . '”.');
         }
         redirect_to($this->backAddress($back, $postId, $boardId));
+    }
+
+    // Show the same new-board form as the modal for members without JavaScript.
+    public function newForm(): void
+    {
+        $postId = $this->readQueryId('post');
+
+        // Only known return choices are accepted from the address.
+        $back = 'post';
+        if (isset($_GET['back']) && ($_GET['back'] === 'home' || $_GET['back'] === 'saved')) {
+            $back = $_GET['back'];
+        }
+
+        $this->render('board/new', [
+            'title'      => 'New board',
+            'postId'     => $postId,
+            'back'       => $back,
+            'cancelHref' => $this->backAddress($back, $postId, 0),
+        ]);
     }
 
     // =================================================================

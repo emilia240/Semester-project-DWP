@@ -5,6 +5,7 @@ The little windows (dialogs) that any page can open. They are filled in by asset
   data-confirm-yes="Yes, ban"                                                 -> optional: the words on the Yes button (default "Yes, delete")
   a link with data-ext                                                        -> "Do you trust this link?"
   a link with data-report="commentId"                                         -> "Report this comment"
+  a link with data-new-board                                                  -> "New board" (name, description, public or private)
 */
 ?>
 <dialog id="modal-ext" class="modal">
@@ -38,6 +39,17 @@ The little windows (dialogs) that any page can open. They are filled in by asset
                 <button type="submit" class="btn btn-primary rounded-full">Send report</button>
             </div>
         </form>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button aria-label="Close">close</button></form>
+</dialog>
+<?php endif; ?>
+
+<?php // The "New board" window reuses the same form as the no-JavaScript page. ?>
+<?php if (logged_in()): ?>
+<dialog id="modal-board" class="modal">
+    <div class="modal-box">
+        <h3 class="text-xl font-semibold">New board</h3>
+        <?php partial('board_form', ['idPrefix' => 'modal', 'action' => url('new-board'), 'postId' => 0, 'back' => 'post']); ?>
     </div>
     <form method="dialog" class="modal-backdrop"><button aria-label="Close">close</button></form>
 </dialog>

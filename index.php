@@ -61,6 +61,7 @@ $routes = [
     'delete-board' => ['BoardController', 'delete', 'member'],              // POST only: delete my board
     'save-post'   => ['BoardController', 'savePost', 'member'],              // POST only: put a post on one of my boards, or take it off
     'new-board'   => ['BoardController', 'newBoard', 'member'],              // POST only: make a new board
+    'new-board-form' => ['BoardController', 'newForm', 'member'],          // the "New board" page when JavaScript is off
     'post'        => ['PostController', 'show', 'all'],
     'create'      => ['PostController', 'create', 'member'],
     'edit'        => ['PostController', 'edit', 'member'],

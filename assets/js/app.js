@@ -318,6 +318,23 @@ so every check that matters is repeated in PHP.
         dialog.showModal();
     });
 
+    /* ---------- New board ----------
+       The normal link opens the form page; JavaScript opens the same form in a window instead. */
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-new-board]');
+        if (!b) { return; }
+        var dialog = $('#modal-board');
+        if (!dialog || typeof dialog.showModal !== 'function') { return; }
+        e.preventDefault();
+        var form = $('form', dialog);
+        form.reset();
+        form.action = b.getAttribute('data-action');
+        form.elements['post_id'].value = b.getAttribute('data-post') || '0';
+        form.elements['back'].value = b.getAttribute('data-back') || 'post';
+        if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
+        dialog.showModal();
+    });
+
     /* ---------- the heart for members: send the form without reloading ----------
        The normal form still works without JavaScript. While waiting, prevent a double click. */
     document.addEventListener('submit', function (e) {
