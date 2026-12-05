@@ -94,16 +94,17 @@ if ($isPublic) {
     <?php if ($count > 0): ?>
         <div class="mt-8 columns-2 gap-5 md:columns-3 lg:columns-4">
             <?php foreach ($posts as $p): ?>
-                <div class="mb-2 break-inside-avoid">
+                <?php // The Remove button is placed over the picture, outside the picture link. ?>
+                <div class="relative break-inside-avoid">
                     <?php partial('mini_card', ['p' => $p, 'postOrigin' => $postOrigin]); ?>
                     <?php if ($isOwner): ?>
-                        <?php // Take the post off this board (the same route as the Save box). back=board brings me back here. ?>
-                        <form method="post" action="<?= e(url('save-post')) ?>" class="-mt-3 mb-5">
+                        <?php // Take the post off this board and stay on this board page. ?>
+                        <form method="post" action="<?= e(url('save-post')) ?>" class="absolute right-2 top-2">
                             <?= csrf_field() ?>
                             <input type="hidden" name="post_id" value="<?= (int)$p['PostID'] ?>">
                             <input type="hidden" name="board_id" value="<?= (int)$board['BoardID'] ?>">
                             <input type="hidden" name="back" value="board">
-                            <button type="submit" class="btn btn-ghost btn-xs gap-1 rounded-full"><?= icon('x', 12) ?> Remove</button>
+                            <button type="submit" class="btn btn-neutral btn-sm gap-1 rounded-full border-0 shadow-md" aria-label="Remove <?= e($p['PostTitle']) ?> from this board"><?= icon('x', 12) ?> Remove</button>
                         </form>
                     <?php endif; ?>
                 </div>

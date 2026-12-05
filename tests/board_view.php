@@ -77,7 +77,7 @@ function show_test_board(bool $isOwner, bool $isDefault): string
 $_SESSION = ['user_id' => 2];
 $_GET = [];
 $ownerPage = show_test_board(true, false);
-check_board_view('Owner sees privacy, delete and remove controls', strpos($ownerPage, 'Make public') !== false && strpos($ownerPage, 'Delete board') !== false && strpos($ownerPage, '> Remove</button>') !== false);
+check_board_view('Owner sees privacy, delete and remove controls', strpos($ownerPage, 'Make public') !== false && strpos($ownerPage, 'Delete board') !== false && strpos($ownerPage, 'aria-label="Remove A vase from this board"') !== false);
 check_board_view('Board name is escaped', strpos($ownerPage, 'Ideas &lt;clay&gt;') !== false);
 check_board_view('Board description is shown and escaped', strpos($ownerPage, 'A quiet &lt;clay&gt; place for ideas') !== false);
 check_board_view('Post links keep this board as origin', strpos($ownerPage, 'from%5Bpage%5D=board') !== false && strpos($ownerPage, 'from%5Bid%5D=7') !== false);
@@ -87,7 +87,7 @@ check_board_view('My saved has no privacy or delete buttons', strpos($defaultPag
 
 $_SESSION = [];
 $visitorPage = show_test_board(false, false);
-check_board_view('Visitors do not see owner controls', strpos($visitorPage, 'Delete board') === false && strpos($visitorPage, 'Make public') === false && strpos($visitorPage, '> Remove</button>') === false);
+check_board_view('Visitors do not see owner controls', strpos($visitorPage, 'Delete board') === false && strpos($visitorPage, 'Make public') === false && strpos($visitorPage, 'aria-label="Remove A vase from this board"') === false);
 
 // Saving another member's board keeps the page and tab that opened it.
 $_SESSION = ['user_id' => 1];
@@ -207,3 +207,21 @@ $visitorBoardCard = show_test_board_card([], []);
 check_board_view('Visitor board card links to login and join window', strpos($visitorBoardCard, 'data-like-guest') !== false && strpos($visitorBoardCard, '<form method="post"') === false);
 $emptyBoardCard = show_test_board_card(['CoverFile' => null, 'PostCount' => 0], []);
 check_board_view('Board without posts shows a bookmark', strpos($emptyBoardCard, 'col-span-3 row-span-2') !== false && strpos($emptyBoardCard, '0 posts') !== false);
+
+// The Saved posts tab places an Unsave form over each post picture.
+function show_test_saved_posts(): string
+{
+    $tab = 'posts';
+    $posts = [[
+        'PostID' => 10, 'PostTitle' => 'A vase', 'AltText' => 'A vase',
+        'CoverFile' => 'example.jpg', 'AuthorUsername' => 'maker',
+    ]];
+    $postOrigin = ['page' => 'saved', 'tab' => 'posts'];
+    $defaultBoardId = 7;
+    ob_start();
+    require ROOT_PATH . '/views/board/saved.php';
+    return ob_get_clean();
+}
+
+$savedPostsPage = show_test_saved_posts();
+check_board_view('Saved posts use a top-right Unsave pill and CSRF form', strpos($savedPostsPage, 'aria-label="Unsave A vase"') !== false && strpos($savedPostsPage, 'class="absolute right-2 top-2"') !== false && strpos($savedPostsPage, 'name="csrf_token"') !== false);

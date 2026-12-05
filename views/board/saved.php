@@ -33,15 +33,16 @@ $tabList = ['posts' => 'Saved posts', 'boards' => 'Saved boards'];
         <?php if (count($posts) > 0): ?>
             <div class="mt-8 columns-2 gap-5 md:columns-3 lg:columns-4">
                 <?php foreach ($posts as $p): ?>
-                    <div class="mb-2 break-inside-avoid">
+                    <?php // Keep the action beside the card link so the button can sit over the picture. ?>
+                    <div class="relative break-inside-avoid">
                         <?php partial('mini_card', ['p' => $p, 'postOrigin' => $postOrigin]); ?>
-                        <?php // Take the post off "My saved" (the same route as the Save box). back=saved brings me back here. ?>
-                        <form method="post" action="<?= e(url('save-post')) ?>" class="-mt-3 mb-5">
+                        <?php // Remove the post from "My saved" and return to this page. ?>
+                        <form method="post" action="<?= e(url('save-post')) ?>" class="absolute right-2 top-2">
                             <?= csrf_field() ?>
                             <input type="hidden" name="post_id" value="<?= (int)$p['PostID'] ?>">
                             <input type="hidden" name="board_id" value="<?= (int)$defaultBoardId ?>">
                             <input type="hidden" name="back" value="saved">
-                            <button type="submit" class="btn btn-ghost btn-xs gap-1 rounded-full"><?= icon('x', 12) ?> Remove</button>
+                            <button type="submit" class="btn btn-neutral btn-sm gap-1 rounded-full border-0 shadow-md" aria-label="Unsave <?= e($p['PostTitle']) ?>"><?= icon('x', 12) ?> Unsave</button>
                         </form>
                     </div>
                 <?php endforeach; ?>
