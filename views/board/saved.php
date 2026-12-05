@@ -54,34 +54,27 @@ $tabList = ['posts' => 'Saved posts', 'boards' => 'Saved boards'];
             </div>
         <?php endif; ?>
     <?php else: ?>
-        <h2 class="mt-8 border-b border-base-300 pb-2 text-base font-bold">Your boards</h2>
-
-        <?php // A new board starts private. The owner can make it public on the page of the board. ?>
-        <form method="post" action="<?= e(url('new-board')) ?>" class="mt-5 flex flex-wrap items-end gap-2">
-            <?= csrf_field() ?>
-            <input type="hidden" name="back" value="saved">
-            <div>
-                <label for="saved-new-board" class="block text-sm font-bold">New board</label>
-                <input type="text" id="saved-new-board" name="name" maxlength="<?= (int)BoardController::NAME_MAX ?>" required placeholder="Name of the board" class="input mt-1">
-            </div>
-            <button type="submit" class="btn btn-primary rounded-full">Create board</button>
-        </form>
+        <?php // This link opens the new-board window, or the full form page without JavaScript. ?>
+        <div class="mt-8 flex flex-wrap items-end justify-between gap-3 border-b border-base-300 pb-2">
+            <h2 class="text-base font-bold">Your boards</h2>
+            <a href="<?= e(url_with_post_origin('new-board-form', ['back' => 'saved'], $postOrigin)) ?>" class="btn btn-primary btn-sm gap-1 rounded-full" data-new-board data-action="<?= e(url_with_post_origin('new-board', [], $postOrigin)) ?>" data-post="0" data-back="saved"><?= icon('plus', 14) ?> New board</a>
+        </div>
 
         <?php if (count($myBoards) > 0): ?>
-            <div class="mt-6 columns-2 gap-5 md:columns-3 lg:columns-4">
+            <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 <?php foreach ($myBoards as $b): ?>
-                    <?php partial('board_card', ['b' => $b, 'postOrigin' => $postOrigin, 'showOwner' => false, 'showVisibility' => true]); ?>
+                    <?php partial('board_card', ['b' => $b, 'postOrigin' => $postOrigin, 'showOwner' => false, 'manage' => true]); ?>
                 <?php endforeach; ?>
             </div>
         <?php else: ?>
-            <p class="mt-6 opacity-80">You have no boards of your own yet. Make one above, or from the Save button on a post.</p>
+            <p class="mt-6 opacity-80">You have no boards of your own yet. Use “New board”, or make one from the Save button on a post.</p>
         <?php endif; ?>
 
         <h2 class="mt-12 border-b border-base-300 pb-2 text-base font-bold">Boards you saved</h2>
         <?php if (count($savedBoards) > 0): ?>
-            <div class="mt-6 columns-2 gap-5 md:columns-3 lg:columns-4">
+            <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 <?php foreach ($savedBoards as $b): ?>
-                    <?php partial('board_card', ['b' => $b, 'postOrigin' => $postOrigin]); ?>
+                    <?php partial('board_card', ['b' => $b, 'postOrigin' => $postOrigin, 'inSavedList' => true]); ?>
                 <?php endforeach; ?>
             </div>
         <?php else: ?>

@@ -58,6 +58,7 @@ function show_test_board(bool $isOwner, bool $isDefault): string
 {
     $board = [
         'BoardID' => 7, 'UserID' => 2, 'BoardName' => 'Ideas <clay>',
+        'Description' => 'A quiet <clay> place for ideas',
         'IsDefault' => $isDefault ? 1 : 0, 'IsPublic' => 0,
         'OwnerFirstName' => 'A', 'OwnerLastName' => 'Maker',
         'OwnerAvatarFile' => null, 'OwnerUsername' => 'maker',
@@ -78,6 +79,7 @@ $_GET = [];
 $ownerPage = show_test_board(true, false);
 check_board_view('Owner sees privacy, delete and remove controls', strpos($ownerPage, 'Make public') !== false && strpos($ownerPage, 'Delete board') !== false && strpos($ownerPage, '> Remove</button>') !== false);
 check_board_view('Board name is escaped', strpos($ownerPage, 'Ideas &lt;clay&gt;') !== false);
+check_board_view('Board description is shown and escaped', strpos($ownerPage, 'A quiet &lt;clay&gt; place for ideas') !== false);
 check_board_view('Post links keep this board as origin', strpos($ownerPage, 'from%5Bpage%5D=board') !== false && strpos($ownerPage, 'from%5Bid%5D=7') !== false);
 
 $defaultPage = show_test_board(true, true);
@@ -113,8 +115,8 @@ function show_test_profile_tab(bool $isOwn, bool $hidden, string $tab): string
         'Badge' => null, 'CreatedAt' => '2026-01-01', 'Tagline' => null, 'AboutText' => null,
     ];
     $boardRows = [[
-        'BoardID' => 7, 'BoardName' => 'Example board', 'OwnerUsername' => 'maker',
-        'PostCount' => 1, 'CoverFile' => null, 'IsPublic' => 0,
+        'BoardID' => 7, 'UserID' => 2, 'BoardName' => 'Example board', 'Description' => null, 'OwnerUsername' => 'maker',
+        'PostCount' => 1, 'CoverFile' => null, 'Cover2File' => null, 'Cover3File' => null, 'IsPublic' => 0, 'IsSaved' => 0,
     ]];
     $postOrigin = ['page' => 'profile', 'id' => 2, 'show' => 'all', 'tab' => $tab];
     $crafts = [];
@@ -158,10 +160,49 @@ function show_test_home_boards(?array $user, array $boardRows): string
 }
 
 $exampleBoards = [[
-    'BoardID' => 7, 'BoardName' => 'Example board', 'OwnerUsername' => 'maker',
-    'PostCount' => 1, 'CoverFile' => null, 'IsPublic' => 1,
+    'BoardID' => 7, 'UserID' => 2, 'BoardName' => 'Example board', 'Description' => null, 'OwnerUsername' => 'maker',
+    'PostCount' => 1, 'CoverFile' => null, 'Cover2File' => null, 'Cover3File' => null, 'IsPublic' => 1, 'IsSaved' => 0,
 ]];
 $visitorHome = show_test_home_boards(null, $exampleBoards);
 check_board_view('Visitors see public board cards with a Boards return link', strpos($visitorHome, 'Example board') !== false && strpos($visitorHome, 'from%5Btab%5D=boards') !== false);
 $memberHome = show_test_home_boards(['FirstName' => 'Mira', 'RoleName' => 'member'], []);
 check_board_view('Empty Boards tab has a friendly message', strpos($memberHome, 'No public boards yet') !== false);
+
+// A sample board card checks its pictures, description and action buttons without a database.
+function show_test_board_card(array $extra, array $options): string
+{
+    $b = [
+        'BoardID' => 7, 'UserID' => 2, 'BoardName' => 'Slow <stitching>', 'Description' => 'Quiet <hands>',
+        'OwnerUsername' => 'maker', 'PostCount' => 3, 'CoverFile' => 'a.jpg',
+        'Cover2File' => 'b.jpg', 'Cover3File' => null, 'IsPublic' => 1, 'IsSaved' => 0,
+    ];
+    foreach ($extra as $key => $value) {
+        $b[$key] = $value;
+    }
+    $postOrigin = ['page' => 'home', 'tab' => 'boards'];
+    $vars = ['b' => $b, 'postOrigin' => $postOrigin];
+    foreach ($options as $key => $value) {
+        $vars[$key] = $value;
+    }
+    ob_start();
+    partial('board_card', $vars);
+    return ob_get_clean();
+}
+
+$_SESSION = ['user_id' => 1];
+$_GET = [];
+$notSaved = show_test_board_card([], []);
+check_board_view('Card shows pictures, escaped description, count and escaped name', strpos($notSaved, 'a.jpg') !== false && strpos($notSaved, 'b.jpg') !== false && strpos($notSaved, 'Quiet &lt;hands&gt;') !== false && strpos($notSaved, '3 posts') !== false && strpos($notSaved, 'Slow &lt;stitching&gt;') !== false);
+check_board_view('Card has an empty square when the board has fewer than three posts', strpos($notSaved, '<span class="bg-base-200"></span>') !== false);
+check_board_view('An unsaved card has a Save board action that returns to the list', strpos($notSaved, 'Save board</button>') !== false && strpos($notSaved, 'name="back" value="list"') !== false);
+$savedBoardCard = show_test_board_card(['IsSaved' => 1], []);
+check_board_view('A saved board card says Saved', strpos($savedBoardCard, 'Saved</button>') !== false && strpos($savedBoardCard, 'aria-label="Unsave the board') !== false);
+$savedListCard = show_test_board_card(['IsSaved' => 1], ['inSavedList' => true]);
+check_board_view('Saved-board list action says Unsave', strpos($savedListCard, 'Unsave</button>') !== false);
+$ownBoardCard = show_test_board_card(['UserID' => 1, 'IsPublic' => 0], ['manage' => true, 'showOwner' => false]);
+check_board_view('Own board card has privacy and delete controls but no save button', strpos($ownBoardCard, 'Private</span>') !== false && strpos($ownBoardCard, 'data-confirm=') !== false && strpos($ownBoardCard, 'name="back" value="list"') !== false && strpos($ownBoardCard, 'Save board') === false);
+$_SESSION = [];
+$visitorBoardCard = show_test_board_card([], []);
+check_board_view('Visitor board card links to login and join window', strpos($visitorBoardCard, 'data-like-guest') !== false && strpos($visitorBoardCard, '<form method="post"') === false);
+$emptyBoardCard = show_test_board_card(['CoverFile' => null, 'PostCount' => 0], []);
+check_board_view('Board without posts shows a bookmark', strpos($emptyBoardCard, 'col-span-3 row-span-2') !== false && strpos($emptyBoardCard, '0 posts') !== false);

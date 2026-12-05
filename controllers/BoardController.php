@@ -161,6 +161,10 @@ class BoardController extends BaseController
         } else {
             flash_set('info', 'Board removed from your saved boards.');
         }
+        // A board-card button returns to the list that contained the card.
+        if (post_str('back') === 'list') {
+            redirect_to(post_back_url());
+        }
         // Keep the checked page and tab so the board's Back link still works.
         redirect_to(url_with_post_origin('board', ['id' => $boardId]));
     }
@@ -344,6 +348,10 @@ class BoardController extends BaseController
             flash_set('success', 'The board was deleted. The posts are still there.');
         } else {
             flash_set('error', 'The board could not be deleted.');
+        }
+        // The bin on a board card returns to the list that contained the card.
+        if (post_str('back') === 'list') {
+            redirect_to(post_back_url());
         }
         redirect_to(url('saved', ['tab' => 'boards']));
     }

@@ -246,7 +246,7 @@ $hasAside = !empty($coolest);
         <?php if ($tab === 'boards'): ?>
             <?php // The board links remember this tab for the Back button. ?>
             <?php if (count($boardRows) > 0): ?>
-                <div class="mt-8 columns-2 gap-5 md:columns-3">
+                <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     <?php foreach ($boardRows as $b): ?>
                         <?php partial('board_card', ['b' => $b, 'postOrigin' => $postOrigin]); ?>
                     <?php endforeach; ?>

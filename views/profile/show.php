@@ -198,9 +198,9 @@ $fullName = $member['FirstName'] . ' ' . $member['LastName'];
         <?php else: ?>
             <?php // Own boards show their visibility; other members only see public boards. ?>
             <?php if (count($boardRows) > 0): ?>
-                <div class="mt-8 columns-2 gap-5 md:columns-3 lg:columns-4">
+                <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     <?php foreach ($boardRows as $b): ?>
-                        <?php partial('board_card', ['b' => $b, 'postOrigin' => $postOrigin, 'showOwner' => false, 'showVisibility' => $isOwn]); ?>
+                        <?php partial('board_card', ['b' => $b, 'postOrigin' => $postOrigin, 'showOwner' => false, 'manage' => $isOwn]); ?>
                     <?php endforeach; ?>
                 </div>
             <?php else: ?>

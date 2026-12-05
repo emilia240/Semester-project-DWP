@@ -30,6 +30,11 @@ if ($isPublic) {
     <p class="font-hand text-3xl text-accent">Board</p>
     <h1 class="mt-1 wrap-anywhere text-5xl font-semibold sm:text-6xl"><?= e($board['BoardName']) ?></h1>
 
+    <?php // A board description is optional, so show this paragraph only when there is one. ?>
+    <?php if ($board['Description'] !== null && $board['Description'] !== ''): ?>
+        <p class="mt-2 max-w-2xl wrap-anywhere text-lg opacity-80"><?= e($board['Description']) ?></p>
+    <?php endif; ?>
+
     <div class="mt-4 flex flex-wrap items-center gap-3">
         <?= avatar(['UserID' => $board['UserID'], 'FirstName' => $board['OwnerFirstName'], 'LastName' => $board['OwnerLastName'], 'AvatarFile' => $board['OwnerAvatarFile']], 40) ?>
         <?php // Members can open the owner's profile; visitors see the plain name. ?>
@@ -75,7 +80,7 @@ if ($isPublic) {
                     <?= csrf_field() ?>
                     <input type="hidden" name="board_id" value="<?= (int)$board['BoardID'] ?>">
                     <?php if ($isBoardSaved): ?>
-                        <button type="submit" class="btn btn-sm btn-outline rounded-full border-base-300 text-primary"><?= icon('check', 14) ?> Saved (click to remove)</button>
+                        <button type="submit" class="btn btn-sm btn-neutral gap-1 rounded-full" aria-label="Unsave this board"><?= icon('bookmark', 14) ?> Saved</button>
                     <?php else: ?>
                         <button type="submit" class="btn btn-sm btn-primary rounded-full"><?= icon('bookmark', 14) ?> Save board</button>
                     <?php endif; ?>
