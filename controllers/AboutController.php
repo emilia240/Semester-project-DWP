@@ -21,12 +21,43 @@ class AboutController extends BaseController
         }
 
         // Windows ends a line with two characters. We make it one, so that the blank line between paragraphs is found.
-        $text       = str_replace("\r\n", "\n", (string)$row['SiteDescription']);
-        $paragraphs = explode("\n\n", $text);
+        $text = str_replace("\r\n", "\n", (string)$row['SiteDescription']);
+        $pieces = explode("\n\n", $text);
+
+        // Separate ordinary paragraphs from principle blocks that start with "## ".
+        $paragraphs = [];
+        $principles = [];
+        foreach ($pieces as $piece) {
+            $piece = trim($piece);
+            if ($piece === '') {
+                continue;
+            }
+
+            // The first line is the title; any following lines explain the principle.
+            if (str_starts_with($piece, '## ')) {
+                $parts = explode("\n", $piece, 2);
+                $title = trim(substr($parts[0], 3));
+                $explanation = '';
+                if (count($parts) === 2) {
+                    $explanation = trim($parts[1]);
+                }
+                $principles[] = [$title, $explanation];
+            } else {
+                $paragraphs[] = $piece;
+            }
+        }
+
+        // If the admin has not written any principles, show the three from the home page.
+        if (count($principles) === 0) {
+            $principles[] = ['No generative content', 'No AI images, generative fill or AI upscaling. Reported posts get reviewed by people.'];
+            $principles[] = ['Process over polish', 'Materials, hours and mistakes belong in the caption. That’s the interesting part.'];
+            $principles[] = ['Every discipline, every level', 'Sewing sits beside digital illustration. Year one sits beside year thirty.'];
+        }
 
         $this->render('about', [
             'title'      => 'About',
             'paragraphs' => $paragraphs,
+            'principles' => $principles,
         ]);
     }
 

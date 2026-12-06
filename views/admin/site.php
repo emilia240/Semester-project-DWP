@@ -23,6 +23,7 @@ Everything from the database goes through e().
             <label class="block">
                 <span class="mb-1 block font-bold">Description of the site</span>
                 <span class="mb-2 block text-sm opacity-80">A few sentences about what the site is. A blank line starts a new paragraph. Up to 600 characters.</span>
+                <span class="mb-2 block text-sm opacity-80">For an About page principle, start a new paragraph with ## and a space, then its title. Write the explanation on the next line.</span>
                 <textarea id="field-description" class="textarea textarea-bordered w-full <?= field_class($errors, 'description') ?>" name="description" rows="4" required maxlength="600"<?= field_attrs($errors, 'description') ?>><?= e($values['description']) ?></textarea>
                 <?= field_error($errors, 'description') ?>
             </label>

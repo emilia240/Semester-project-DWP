@@ -1,6 +1,6 @@
 <?php
 /*
-The public page "About". Needs: $paragraphs (the description of the site, cut at blank lines).
+The public page "About". Needs: $paragraphs and $principles (each has a title and an explanation).
 The text is written by the admin, so every piece goes through e(). The two buttons lead to the Guidelines and the Contact page.
 */
 ?>
@@ -11,14 +11,18 @@ The text is written by the admin, so every piece goes through e(). The two butto
 
     <div class="mt-10 space-y-5 text-lg leading-relaxed">
         <?php foreach ($paragraphs as $paragraph): ?>
-            <?php
-            // A piece with nothing in it (from an extra blank line) is skipped.
-            if (trim($paragraph) === '') {
-                continue;
-            }
-            ?>
-            <p class="wrap-anywhere whitespace-pre-line"><?= e(trim($paragraph)) ?></p>
+            <p class="wrap-anywhere whitespace-pre-line"><?= e($paragraph) ?></p>
         <?php endforeach; ?>
+
+        <?php // Show each principle with a coloured line, title and explanation. ?>
+        <ul class="mt-6 space-y-6">
+            <?php foreach ($principles as $principle): ?>
+                <li class="border-l-4 border-primary/50 pl-5">
+                    <h2 class="wrap-anywhere font-sans text-xl font-bold"><?= e($principle[0]) ?></h2>
+                    <p class="wrap-anywhere whitespace-pre-line opacity-80"><?= e($principle[1]) ?></p>
+                </li>
+            <?php endforeach; ?>
+        </ul>
     </div>
 
     <div class="mt-10 flex flex-wrap gap-3">
