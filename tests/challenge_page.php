@@ -37,6 +37,11 @@ class ExampleChallengeStatement extends PDOStatement
     {
         return $this->row;
     }
+
+    public function fetchColumn(int $column = 0): mixed
+    {
+        return $this->row;
+    }
 }
 
 class ExampleChallengeConnection extends PDO
@@ -86,7 +91,7 @@ function check_challenge(string $name, bool $correct): void
 }
 
 // Render the real view with an example challenge and no post images.
-function show_challenge(?array $challenge, ?array $user): string
+function show_challenge(?array $challenge, ?array $user, bool $hasJoined = false): string
 {
     $entries = [];
     $postOrigin = ['page' => 'challenge'];
@@ -98,7 +103,7 @@ function show_challenge(?array $challenge, ?array $user): string
 
 $challenge = [
     'ChallengeID' => 7, 'ChallengeName' => 'Clay, <flowers>', 'Description' => 'Make <art>',
-    'StartDate' => '2026-12-01', 'EndDate' => '2026-12-07', 'Status' => 'running', 'EntryCount' => 0,
+    'StartDate' => '2026-12-01', 'EndDate' => '2026-12-07', 'Status' => 'running', 'EntryCount' => 0, 'JoinedCount' => 1,
 ];
 $db = new ExampleChallengeConnection([$challenge]);
 $model = new ChallengeModel($db);
@@ -119,8 +124,23 @@ check_challenge('Invalid challenge id gives the not-found page', $controller->mi
 $memberPage = show_challenge($challenge, ['UserID' => 1]);
 check_challenge('Challenge theme and description are escaped', strpos($memberPage, '&lt;flowers&gt;') !== false && strpos($memberPage, 'Make &lt;art&gt;') !== false);
 check_challenge('Member can open a preselected entry form', strpos($memberPage, 'page=create&amp;challenge=1') !== false);
+check_challenge('Join form uses POST, CSRF and the challenge id', strpos($memberPage, 'method="post" action="index.php?page=join-challenge"') !== false && strpos($memberPage, 'name="csrf_token"') !== false && strpos($memberPage, 'name="challenge_id" value="7"') !== false);
+$joinedPage = show_challenge($challenge, ['UserID' => 1], true);
+check_challenge('Joined button explains how to leave', strpos($joinedPage, 'You joined') !== false && strpos($joinedPage, 'Press the button again to leave') !== false);
 $visitorPage = show_challenge($challenge, null);
 check_challenge('Visitor cannot see the member entry button', strpos($visitorPage, 'Post an entry') === false);
+check_challenge('Visitor can open the join window or login', strpos($visitorPage, 'data-like-guest="challenge"') !== false && strpos($visitorPage, 'page=login') !== false);
 $challenge['Status'] = 'ended';
-check_challenge('Ended challenge has no entry button', strpos(show_challenge($challenge, ['UserID' => 1]), 'Post an entry') === false);
+$endedPage = show_challenge($challenge, ['UserID' => 1], true);
+check_challenge('Ended challenge has no join or entry buttons', strpos($endedPage, 'join-challenge') === false && strpos($endedPage, 'Post an entry') === false);
+$challenge['Status'] = 'upcoming';
+check_challenge('Upcoming challenge has no join button', strpos(show_challenge($challenge, null), 'Join this challenge') === false);
 check_challenge('No challenge shows a friendly message', strpos(show_challenge(null, null), 'No challenge right now') !== false);
+
+// Check the model chooses the correct change and binds both ids, without running SQL.
+$db = new ExampleChallengeConnection([0, false]);
+$model = new ChallengeModel($db);
+check_challenge('An unjoined member joins', $model->toggleJoin(3, 7) === true && strpos($db->queries[1], 'INSERT INTO `UserChallenge`') !== false && $db->statements[1]->values === [':me' => 3, ':challenge' => 7]);
+$db = new ExampleChallengeConnection([1, false]);
+$model = new ChallengeModel($db);
+check_challenge('A joined member leaves', $model->toggleJoin(3, 7) === false && strpos($db->queries[1], 'DELETE FROM `UserChallenge`') !== false && $db->statements[1]->values === [':me' => 3, ':challenge' => 7]);

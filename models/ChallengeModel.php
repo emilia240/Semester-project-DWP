@@ -57,4 +57,34 @@ class ChallengeModel
         }
         return null;
     }
+
+    // The UserChallenge primary key finds whether this member joined this challenge.
+    public function hasJoined(int $userId, int $challengeId): bool
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM `UserChallenge` WHERE `UserID` = :me AND `ChallengeID` = :challenge');
+        $stmt->bindValue(':me', $userId, PDO::PARAM_INT);
+        $stmt->bindValue(':challenge', $challengeId, PDO::PARAM_INT);
+        $stmt->execute();
+        $howMany = (int)$stmt->fetchColumn();
+        return $howMany > 0;
+    }
+
+    // The same button removes an existing join or adds a new one.
+    // The UserChallenge primary key finds the row and prevents the same join twice.
+    public function toggleJoin(int $userId, int $challengeId): bool
+    {
+        if ($this->hasJoined($userId, $challengeId)) {
+            $leave = $this->db->prepare('DELETE FROM `UserChallenge` WHERE `UserID` = :me AND `ChallengeID` = :challenge');
+            $leave->bindValue(':me', $userId, PDO::PARAM_INT);
+            $leave->bindValue(':challenge', $challengeId, PDO::PARAM_INT);
+            $leave->execute();
+            return false;
+        }
+
+        $join = $this->db->prepare('INSERT INTO `UserChallenge` (`UserID`, `ChallengeID`) VALUES (:me, :challenge)');
+        $join->bindValue(':me', $userId, PDO::PARAM_INT);
+        $join->bindValue(':challenge', $challengeId, PDO::PARAM_INT);
+        $join->execute();
+        return true;
+    }
 }

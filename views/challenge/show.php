@@ -1,7 +1,7 @@
 <?php
 /*
 The public Challenge page shows the current or selected challenge and its entries.
-Needs $challenge, $entries, $isAdmin, $user and $postOrigin. Admin-written text goes through e().
+Needs $challenge, $entries, $hasJoined, $isAdmin, $user and $postOrigin. Admin-written text goes through e().
 */
 ?>
 <?php if ($challenge === null): ?>
@@ -29,7 +29,7 @@ Needs $challenge, $entries, $isAdmin, $user and $postOrigin. Admin-written text 
                 <p class="font-display text-2xl font-semibold leading-snug">Any craft. Any skill level.</p>
                 <p class="mt-3 leading-relaxed opacity-80">Make something that fits the theme and post it. Follow your curiosity.</p>
                 <p class="mt-5 border-t border-base-content/15 pt-4 text-sm font-bold opacity-80"><?= e($startText) ?> to <?= e($endText) ?></p>
-                <p class="mt-1 text-sm opacity-80"><?= (int)$challenge['EntryCount'] ?> entries</p>
+                <p class="mt-1 text-sm opacity-80"><?= (int)$challenge['JoinedCount'] ?> joined · <?= (int)$challenge['EntryCount'] ?> entries</p>
             </aside>
 
             <div>
@@ -52,9 +52,24 @@ Needs $challenge, $entries, $isAdmin, $user and $postOrigin. Admin-written text 
                 <?php endif; ?>
 
                 <div class="mt-8 flex flex-wrap items-start gap-3">
-                    <?php // Only members can post an entry while the challenge is running. ?>
+                    <?php // Visitors see the join window, or the login page without JavaScript. ?>
+                    <?php if ($status === 'running' && $user === null): ?>
+                        <a href="<?= e(url('login')) ?>" class="btn btn-accent btn-lg rounded-full" data-like-guest="challenge">Join this challenge <?= icon('arrow', 20) ?></a>
+                    <?php endif; ?>
+
+                    <?php // Members use one protected form to join or leave while the challenge runs. ?>
                     <?php if ($status === 'running' && $user !== null): ?>
-                        <a href="<?= e(url('create', ['challenge' => 1])) ?>" class="btn btn-accent btn-lg rounded-full">Post an entry <?= icon('arrow', 20) ?></a>
+                        <form method="post" action="<?= e(url('join-challenge')) ?>" class="flex flex-col items-start gap-2">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="challenge_id" value="<?= (int)$challenge['ChallengeID'] ?>">
+                            <?php if ($hasJoined): ?>
+                                <button type="submit" class="btn btn-neutral btn-lg rounded-full" aria-label="You joined this challenge. Leave it"><?= icon('check', 20) ?> You joined</button>
+                                <span class="px-2 text-sm opacity-80">Press the button again to leave the challenge.</span>
+                            <?php else: ?>
+                                <button type="submit" class="btn btn-accent btn-lg rounded-full">Join this challenge <?= icon('arrow', 20) ?></button>
+                            <?php endif; ?>
+                        </form>
+                        <a href="<?= e(url('create', ['challenge' => 1])) ?>" class="btn btn-outline btn-lg rounded-full">Post an entry</a>
                     <?php endif; ?>
                 </div>
                 <p class="mt-4 opacity-80">No prizes. No pressure. Just a reason to make.</p>

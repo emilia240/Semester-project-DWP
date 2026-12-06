@@ -65,6 +65,7 @@ $routes = [
     'new-board'   => ['BoardController', 'newBoard', 'member'],              // POST only: make a new board
     'new-board-form' => ['BoardController', 'newForm', 'member'],          // the "New board" page when JavaScript is off
     'challenge'   => ['ChallengeController', 'index', 'all'],                // the weekly challenge: the running one, or ?id= another one
+    'join-challenge' => ['ChallengeController', 'join', 'member'],            // POST only: join the challenge, or leave it again
     'post'        => ['PostController', 'show', 'all'],
     'create'      => ['PostController', 'create', 'member'],
     'edit'        => ['PostController', 'edit', 'member'],

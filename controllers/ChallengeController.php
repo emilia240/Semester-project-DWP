@@ -2,6 +2,7 @@
 /*
 ChallengeController shows the weekly challenge and its entries to visitors and members.
 Without an id it shows the running challenge, or the last ended challenge between weeks.
+The join action is a POST for logged-in members, protected by a CSRF token.
 */
 class ChallengeController extends BaseController
 {
@@ -37,6 +38,12 @@ class ChallengeController extends BaseController
             $postOrigin = ['page' => 'challenge', 'id' => (int)$challenge['ChallengeID']];
         }
 
+        // A visitor cannot join; for a member, ask if they have already joined.
+        $hasJoined = false;
+        if ($challenge !== null && $this->user !== null) {
+            $hasJoined = $challenges->hasJoined((int)$this->user['UserID'], (int)$challenge['ChallengeID']);
+        }
+
         // The later admin step uses this to show the edit button to admins only.
         $isAdmin = false;
         if ($this->user !== null && $this->user['RoleName'] === 'admin') {
@@ -51,8 +58,54 @@ class ChallengeController extends BaseController
             'title' => $title,
             'challenge' => $challenge,
             'entries' => $entries,
+            'hasJoined' => $hasJoined,
             'isAdmin' => $isAdmin,
             'postOrigin' => $postOrigin,
         ]);
+    }
+
+    // Join or leave a challenge using the member id from the login.
+    public function join(): void
+    {
+        // Only accept a POST from a form with a valid CSRF token.
+        if (!is_post()) {
+            redirect_to(url('challenge'));
+        }
+        if (!csrf_check()) {
+            flash_set('error', 'The form expired. Please try again.');
+            redirect_to(url('challenge'));
+        }
+
+        // Only a valid challenge id from the form may be looked up.
+        $challengeId = 0;
+        $fromForm = post_str('challenge_id');
+        if (ctype_digit($fromForm) && strlen($fromForm) <= 10) {
+            $challengeId = (int)$fromForm;
+        }
+        $challenges = new ChallengeModel($this->db);
+        $challenge = null;
+        if ($challengeId > 0) {
+            $challenge = $challenges->find($challengeId);
+        }
+        if ($challenge === null) {
+            flash_set('error', 'That challenge does not exist.');
+            redirect_to(url('challenge'));
+        }
+
+        // Joining and leaving are only allowed while this challenge is running.
+        if ($challenge['Status'] !== 'running') {
+            flash_set('error', 'You can only join or leave a challenge while it is running.');
+            redirect_to(url('challenge', ['id' => $challengeId]));
+        }
+
+        // The model changes this member's join and reports which state it is in now.
+        $myId = (int)$this->user['UserID'];
+        $isJoined = $challenges->toggleJoin($myId, $challengeId);
+        if ($isJoined) {
+            flash_set('success', 'You joined “' . $challenge['ChallengeName'] . '”. Good luck, and have fun making!');
+        } else {
+            flash_set('info', 'You left “' . $challenge['ChallengeName'] . '”.');
+        }
+        redirect_to(url('challenge', ['id' => $challengeId]));
     }
 }
