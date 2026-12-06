@@ -71,6 +71,10 @@ Needs $challenge, $entries, $hasJoined, $isAdmin, $user and $postOrigin. Admin-w
                         </form>
                         <a href="<?= e(url('create', ['challenge' => 1])) ?>" class="btn btn-outline btn-lg rounded-full">Post an entry</a>
                     <?php endif; ?>
+                    <?php // The admin can edit this challenge from its public page. ?>
+                    <?php if ($isAdmin): ?>
+                        <a href="<?= e(url('admin-challenge', ['id' => $challenge['ChallengeID']])) ?>" class="btn btn-ghost btn-lg rounded-full"><?= icon('pencil', 16) ?> Edit challenge</a>
+                    <?php endif; ?>
                 </div>
                 <p class="mt-4 opacity-80">No prizes. No pressure. Just a reason to make.</p>
             </div>

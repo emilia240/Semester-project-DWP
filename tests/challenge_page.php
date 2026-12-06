@@ -10,6 +10,7 @@ require_once ROOT_PATH . '/includes/post_navigation.php';
 require_once ROOT_PATH . '/models/ChallengeModel.php';
 require_once ROOT_PATH . '/controllers/BaseController.php';
 require_once ROOT_PATH . '/controllers/ChallengeController.php';
+require_once ROOT_PATH . '/controllers/AdminController.php';
 
 // These example statements return supplied rows instead of using a database.
 class ExampleChallengeStatement extends PDOStatement
@@ -41,6 +42,11 @@ class ExampleChallengeStatement extends PDOStatement
     public function fetchColumn(int $column = 0): mixed
     {
         return $this->row;
+    }
+
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        return [];
     }
 }
 
@@ -78,6 +84,25 @@ class ExampleChallengeController extends ChallengeController
     protected function render(string $view, array $vars = []): void
     {
         $this->shown = $vars;
+    }
+}
+
+// Capture the admin form so validation can be checked without a database or layout.
+class ExampleAdminChallengeController extends AdminController
+{
+    public array $shown = [];
+    public string $view = '';
+    public bool $missing = false;
+
+    protected function render(string $view, array $vars = []): void
+    {
+        $this->view = $view;
+        $this->shown = $vars;
+    }
+
+    protected function notFound(): void
+    {
+        $this->missing = true;
     }
 }
 
@@ -147,3 +172,52 @@ check_challenge('An unjoined member joins', $model->toggleJoin(3, 7) === true &&
 $db = new ExampleChallengeConnection([1, false]);
 $model = new ChallengeModel($db);
 check_challenge('A joined member leaves', $model->toggleJoin(3, 7) === false && strpos($db->queries[1], 'DELETE FROM `UserChallenge`') !== false && $db->statements[1]->values === [':me' => 3, ':challenge' => 7]);
+
+// Invalid dates and overlapping days must stay on the form instead of saving.
+$_SESSION = ['csrf_token' => str_repeat('a', 64)];
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$_GET = [];
+$_POST = ['csrf_token' => $_SESSION['csrf_token'], 'name' => 'Clay', 'text' => 'Make a bowl', 'start' => '2026-02-31', 'end' => '2026-03-07'];
+$db = new ExampleChallengeConnection([]);
+$admin = new ExampleAdminChallengeController($db, ['UserID' => 1, 'RoleName' => 'admin'], 'admin-challenge');
+$admin->challengeEdit();
+check_challenge('Impossible dates are rejected before checking overlaps', isset($admin->shown['errors']['start']) && count($db->queries) === 0);
+$_POST['start'] = '2026-03-08';
+$_POST['end'] = '2026-03-07';
+$db = new ExampleChallengeConnection([]);
+$admin = new ExampleAdminChallengeController($db, ['UserID' => 1, 'RoleName' => 'admin'], 'admin-challenge');
+$admin->challengeEdit();
+check_challenge('An end date before the start is rejected', isset($admin->shown['errors']['end']) && count($db->queries) === 0);
+$_POST['end'] = '2026-03-10';
+$db = new ExampleChallengeConnection([1]);
+$admin = new ExampleAdminChallengeController($db, ['UserID' => 1, 'RoleName' => 'admin'], 'admin-challenge');
+$admin->challengeEdit();
+check_challenge('Overlapping dates are rejected with both dates bound', isset($admin->shown['errors']['end']) && $db->statements[0]->values === [':start' => '2026-03-08', ':end' => '2026-03-10', ':ignore' => 0]);
+
+// Opening the fallback confirmation page must only read the challenge.
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_GET = ['id' => '7'];
+$db = new ExampleChallengeConnection([$challenge]);
+$admin = new ExampleAdminChallengeController($db, ['UserID' => 1, 'RoleName' => 'admin'], 'admin-confirm-delete-challenge');
+$admin->confirmDeleteChallenge();
+check_challenge('Confirmation GET only reads the selected challenge', $admin->view === 'admin/challenge_delete' && count($db->queries) === 1 && $db->statements[0]->values[':id'] === 7);
+$_GET = ['id' => 'abc'];
+$db = new ExampleChallengeConnection([false]);
+$admin = new ExampleAdminChallengeController($db, ['UserID' => 1, 'RoleName' => 'admin'], 'admin-confirm-delete-challenge');
+$admin->confirmDeleteChallenge();
+check_challenge('A missing confirmation target gives a not-found page', $admin->missing);
+
+// The list link leads to a confirmation page when the dialog is unavailable.
+$challenges = [[
+    'ChallengeID' => 7, 'ChallengeName' => 'Clay <flowers>', 'StartDate' => '2026-03-08',
+    'EndDate' => '2026-03-10', 'Status' => 'running', 'JoinedCount' => 1, 'EntryCount' => 1,
+]];
+ob_start();
+require ROOT_PATH . '/views/admin/challenges.php';
+$listPage = ob_get_clean();
+check_challenge('Delete link has both the dialog and confirmation page', strpos($listPage, 'page=admin-confirm-delete-challenge&amp;id=7') !== false && strpos($listPage, 'data-confirm-form="form-challenge-delete-7"') !== false);
+$challenge = $challenges[0];
+ob_start();
+require ROOT_PATH . '/views/admin/challenge_delete.php';
+$confirmationPage = ob_get_clean();
+check_challenge('Confirmation page escapes the name and uses a protected POST', strpos($confirmationPage, 'Clay &lt;flowers&gt;') !== false && strpos($confirmationPage, 'method="post" action="index.php?page=admin-challenges"') !== false && strpos($confirmationPage, 'name="csrf_token"') !== false);

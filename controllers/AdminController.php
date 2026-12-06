@@ -14,6 +14,7 @@ Only users with the role "admin" get here: index.php checks the role BEFORE this
   posts   the list of all published posts, 12 on a page, with a search, and the button delete (GET shows, POST deletes)
   comments  the list of all comments (replies too), 12 on a page, with a search, and the button delete (GET shows, POST deletes)
   crafts  the list of the 29 crafts with the number of published posts in each (read only)
+  challenges  list and delete challenges; challengeEdit creates or edits one
   styling  choose the look (main colour) and the name of the whole site (GET shows the form, POST saves)
   reports  the open reports of the members, the oldest first, 12 on a page (the list)
   report   ONE open report with the reported post or comment (GET shows it, POST keeps and closes it, or removes the post or comment and e-mails the maker why)
@@ -35,6 +36,8 @@ class AdminController extends BaseController
     private const MAX_SEARCH     = 50;     // The most characters a search may have.
     private const BAN_DAYS       = 7;      // "Ban" lasts 7 days. "Block" has no end.
     private const MAX_SITE_NAME  = 30;     // The longest site name (the column holds 60, but a long name does not fit in the header).
+    private const MAX_CHALLENGE_NAME = 80; // The longest challenge theme.
+    private const MAX_CHALLENGE_TEXT = 1000; // The longest challenge description.
 
     public function index(): void
     {
@@ -978,6 +981,172 @@ class AdminController extends BaseController
         $crafts = $admin->listCrafts();
 
         $this->render('admin/crafts', ['title' => 'Admin: crafts', 'crafts' => $crafts]);
+    }
+
+    // =================================================================
+    //   Challenges: list them, or delete one after confirmation.
+    // =================================================================
+    public function challenges(): void
+    {
+        $challenges = new ChallengeModel($this->db);
+
+        if (is_post()) {
+            // A CSRF token proves the form came from this site.
+            if (!csrf_check()) {
+                flash_set('error', 'The form expired. Please try again.');
+                redirect_to(url('admin-challenges'));
+            }
+
+            // Only a valid id may be used to find the challenge to delete.
+            $idFromForm = post_str('id');
+            $challengeId = 0;
+            if (ctype_digit($idFromForm) && strlen($idFromForm) <= 9) {
+                $challengeId = (int)$idFromForm;
+            }
+            $target = $challenges->find($challengeId);
+            if ($target === null) {
+                flash_set('error', 'That challenge no longer exists.');
+            } else {
+                $challenges->delete($challengeId);
+                flash_set('success', 'The challenge was deleted. The posts stay, they are just not entries any more.');
+            }
+            redirect_to(url('admin-challenges'));
+        }
+
+        $this->render('admin/challenges', [
+            'title' => 'Admin: challenges',
+            'challenges' => $challenges->listAll(),
+        ]);
+    }
+
+    // Show a confirmation page when the dialog cannot open, without deleting anything yet.
+    public function confirmDeleteChallenge(): void
+    {
+        $challengeId = 0;
+        if (isset($_GET['id']) && is_string($_GET['id']) && ctype_digit($_GET['id']) && strlen($_GET['id']) <= 9) {
+            $challengeId = (int)$_GET['id'];
+        }
+        $challenges = new ChallengeModel($this->db);
+        $challenge = $challenges->find($challengeId);
+        if ($challenge === null) {
+            $this->notFound();
+            return;
+        }
+        $this->render('admin/challenge_delete', [
+            'title' => 'Admin: delete challenge',
+            'challenge' => $challenge,
+        ]);
+    }
+
+    // One form creates a challenge or edits the one named by its id.
+    public function challengeEdit(): void
+    {
+        $challenges = new ChallengeModel($this->db);
+        $challengeId = 0;
+        $saved = null;
+
+        // An id in the address must be digits and belong to an existing challenge.
+        if (isset($_GET['id'])) {
+            $idFromAddress = $_GET['id'];
+            if (is_string($idFromAddress) && ctype_digit($idFromAddress) && strlen($idFromAddress) <= 9) {
+                $challengeId = (int)$idFromAddress;
+            }
+            $saved = $challenges->find($challengeId);
+            if ($saved === null) {
+                flash_set('error', 'That challenge no longer exists.');
+                redirect_to(url('admin-challenges'));
+            }
+        }
+
+        // A new challenge starts today and ends six days later; an edit starts with saved values.
+        $errors = [];
+        $values = [
+            'name' => '',
+            'text' => '',
+            'start' => date('Y-m-d'),
+            'end' => date('Y-m-d', strtotime('+6 days')),
+        ];
+        if ($saved !== null) {
+            $values['name'] = $saved['ChallengeName'];
+            $values['text'] = $saved['Description'];
+            $values['start'] = $saved['StartDate'];
+            $values['end'] = $saved['EndDate'];
+        }
+
+        if (is_post()) {
+            if (!csrf_check()) {
+                $errors['form'] = 'The form expired. Please try again.';
+            } else {
+                // Read the submitted text and use the same line breaks on every system.
+                $values['name'] = post_str('name');
+                $values['text'] = str_replace(["\r\n", "\r"], "\n", post_str('text'));
+                $values['start'] = post_str('start');
+                $values['end'] = post_str('end');
+
+                // Check the lengths in PHP, not only in the browser.
+                if ($values['name'] === '' || mb_strlen($values['name']) > self::MAX_CHALLENGE_NAME) {
+                    $errors['name'] = 'The theme must be 1-' . self::MAX_CHALLENGE_NAME . ' characters.';
+                }
+                if ($values['text'] === '' || mb_strlen($values['text']) > self::MAX_CHALLENGE_TEXT) {
+                    $errors['text'] = 'The text must be 1-' . self::MAX_CHALLENGE_TEXT . ' characters.';
+                }
+
+                // Both dates must be real and ordered, with no overlap with another challenge.
+                $startOk = $this->isRealDate($values['start']);
+                $endOk = $this->isRealDate($values['end']);
+                if (!$startOk) {
+                    $errors['start'] = 'Please choose a real start date.';
+                }
+                if (!$endOk) {
+                    $errors['end'] = 'Please choose a real end date.';
+                }
+                if ($startOk && $endOk && $values['end'] < $values['start']) {
+                    $errors['end'] = 'The end date cannot be before the start date.';
+                }
+                if ($startOk && $endOk && !isset($errors['end'])) {
+                    if ($challenges->overlaps($values['start'], $values['end'], $challengeId)) {
+                        $errors['end'] = 'Another challenge already runs on some of these days. Only one challenge can run at a time.';
+                    }
+                }
+
+                // Save only when every check passed, then redirect so refresh does not save again.
+                if (count($errors) === 0) {
+                    if ($saved === null) {
+                        $challenges->create((int)$this->user['UserID'], $values['name'], $values['text'], $values['start'], $values['end']);
+                        flash_set('success', 'The challenge was made.');
+                    } else {
+                        $challenges->update($challengeId, $values['name'], $values['text'], $values['start'], $values['end']);
+                        flash_set('success', 'The challenge was saved.');
+                    }
+                    redirect_to(url('admin-challenges'));
+                }
+            }
+        }
+
+        $title = 'Admin: new challenge';
+        if ($saved !== null) {
+            $title = 'Admin: edit a challenge';
+        }
+        $this->render('admin/challenge_edit', [
+            'title' => $title,
+            'challengeId' => $challengeId,
+            'isNew' => $saved === null,
+            'values' => $values,
+            'errors' => $errors,
+        ]);
+    }
+
+    // PHP corrects impossible dates, so check that the result still matches what was typed.
+    private function isRealDate(string $text): bool
+    {
+        $date = DateTime::createFromFormat('Y-m-d', $text);
+        if ($date === false) {
+            return false;
+        }
+        if ($date->format('Y-m-d') !== $text) {
+            return false;
+        }
+        return true;
     }
 
     // =================================================================

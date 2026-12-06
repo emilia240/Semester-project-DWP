@@ -97,4 +97,68 @@ class ChallengeModel
         $join->execute();
         return true;
     }
+
+    // The admin list shows at most 100 challenges, newest start first.
+    // No date index exists, so the database sorts the challenge rows by date.
+    public function listAll(): array
+    {
+        $stmt = $this->db->prepare(self::SELECT . ' ORDER BY c.StartDate DESC, c.ChallengeID DESC LIMIT 100');
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    // Check whether another challenge includes any of these days. Ignore the row being edited.
+    // There is no date index, so the database checks the challenge dates.
+    public function overlaps(string $start, string $end, int $ignoreId): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM `Challenge` WHERE `StartDate` <= :end AND `EndDate` >= :start AND `ChallengeID` <> :ignore'
+        );
+        $stmt->bindValue(':start', $start);
+        $stmt->bindValue(':end', $end);
+        $stmt->bindValue(':ignore', $ignoreId, PDO::PARAM_INT);
+        $stmt->execute();
+        $howMany = (int)$stmt->fetchColumn();
+        return $howMany > 0;
+    }
+
+    // Create a challenge and record which admin set it up.
+    public function create(int $adminId, string $name, string $description, string $start, string $end): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO `Challenge` (`SetUpByUserID`, `ChallengeName`, `Description`, `StartDate`, `EndDate`)
+             VALUES (:admin, :name, :descr, :start, :end)'
+        );
+        $stmt->bindValue(':admin', $adminId, PDO::PARAM_INT);
+        $stmt->bindValue(':name', $name);
+        $stmt->bindValue(':descr', $description);
+        $stmt->bindValue(':start', $start);
+        $stmt->bindValue(':end', $end);
+        $stmt->execute();
+        $newId = (int)$this->db->lastInsertId();
+        return $newId;
+    }
+
+    // Update only the selected challenge; its primary key finds the row.
+    public function update(int $challengeId, string $name, string $description, string $start, string $end): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE `Challenge` SET `ChallengeName` = :name, `Description` = :descr, `StartDate` = :start, `EndDate` = :end
+              WHERE `ChallengeID` = :id'
+        );
+        $stmt->bindValue(':name', $name);
+        $stmt->bindValue(':descr', $description);
+        $stmt->bindValue(':start', $start);
+        $stmt->bindValue(':end', $end);
+        $stmt->bindValue(':id', $challengeId, PDO::PARAM_INT);
+        $stmt->execute();
+    }
+
+    // Delete one challenge by primary key. The database keeps posts and removes the joins.
+    public function delete(int $challengeId): void
+    {
+        $stmt = $this->db->prepare('DELETE FROM `Challenge` WHERE `ChallengeID` = :id');
+        $stmt->bindValue(':id', $challengeId, PDO::PARAM_INT);
+        $stmt->execute();
+    }
 }
