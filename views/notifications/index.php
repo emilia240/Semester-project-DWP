@@ -1,91 +1,131 @@
 <?php
 /*
-The Notifications page. Needs: $rows (the notifications of the logged-in member, newest first, from NotificationModel::listFor)
-and $unreadCount (how many are not read yet).
-The page only exists for logged-in members. Every text that came from the database goes through e().
+The Notifications page, in the same style as the Daisy design.
+Needs: $rows (the newest notifications), $unreadCount and $readCount.
+The page only exists for logged-in members. Every text from the database goes through e().
 
-Each notification is one card:
-  - the whole left part is a little form with ONE button: clicking it marks the notification as read and opens what it is about
-  - a READ notification also has a small bin button (a second form) to delete it
-Both forms are POST forms with the CSRF token, because they change something in the database.
-"New" is written as a word (not only a colour), so it also works for people who cannot see the colours.
+Notifications are grouped by day. Each row has a form to open it and, when read, a form to delete it.
+The two buttons above the list are also POST forms with CSRF tokens.
 */
-?>
-<section class="mx-auto max-w-3xl px-4 pb-20 pt-12">
-    <p class="font-hand text-3xl text-accent"><?= e(site_name()) ?></p>
-    <h1 class="mt-1 text-5xl font-semibold sm:text-6xl">Notifications</h1>
-    <p class="mt-4 text-xl opacity-80">When someone comments on your post, replies to your comment or follows you. Likes do not send notifications.</p>
 
-    <?php // The button only shows when there is something to mark. ?>
-    <?php if ($unreadCount > 0): ?>
-        <form method="post" action="<?= e(url('read-all-notifications')) ?>" class="mt-6">
-            <?= csrf_field() ?>
-            <button type="submit" class="btn rounded-full"><?= icon('check', 16) ?> Mark all as read (<?= (int)$unreadCount ?>)</button>
-        </form>
-    <?php endif; ?>
+// Put each notification into Today, Yesterday or Earlier.
+$groups = [];
+$todayDate = date('Y-m-d');
+$yesterdayDate = date('Y-m-d', strtotime('-1 day'));
+foreach ($rows as $row) {
+    // Compare the calendar day, not the exact time, so each day's items share a group.
+    $rowDate = date('Y-m-d', strtotime($row['CreatedAt']));
+    if ($rowDate === $todayDate) {
+        $groupName = 'Today';
+    } elseif ($rowDate === $yesterdayDate) {
+        $groupName = 'Yesterday';
+    } else {
+        $groupName = 'Earlier';
+    }
+    $groups[$groupName][] = $row;
+}
+?>
+<section class="mx-auto max-w-3xl px-4 pb-16 pt-10">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <h1 class="text-5xl font-semibold">Notifications</h1>
+            <p class="mt-2 opacity-80">Comments, replies and new followers. Likes stay quiet.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <?php // Show each action only when it has notifications to change. ?>
+            <?php if ($unreadCount > 0): ?>
+                <form method="post" action="<?= e(url('read-all-notifications')) ?>">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-sm rounded-full">Mark all as read</button>
+                </form>
+            <?php endif; ?>
+            <?php if ($readCount > 0): ?>
+                <form method="post" action="<?= e(url('delete-read-notifications')) ?>">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-sm btn-ghost rounded-full"><?= icon('trash', 14) ?> Delete read</button>
+                </form>
+            <?php endif; ?>
+        </div>
+    </div>
 
     <?php if (count($rows) > 0): ?>
-        <ul class="mt-8 space-y-3" aria-label="Your notifications">
-            <?php foreach ($rows as $row): ?>
-                <?php
-                // Read or not read? ReadAt is NULL until the member clicked it. === null means "is exactly NULL".
-                $isUnread = false;
-                if ($row['ReadAt'] === null) {
-                    $isUnread = true;
-                }
+        <?php foreach ($groups as $groupName => $items): ?>
+            <h2 class="mt-10 font-sans text-xs font-bold uppercase tracking-widest opacity-80"><?= e($groupName) ?></h2>
+            <ul class="mt-3 divide-y divide-base-300 border-y border-base-300" aria-label="<?= e($groupName) ?>">
+                <?php foreach ($items as $row): ?>
+                    <?php
+                    $isUnread = false;
+                    if ($row['ReadAt'] === null) {
+                        $isUnread = true;
+                    }
 
-                // The sentence is built from the type. Three types exist: comment, reply and follow.
-                if ($row['NotificationType'] === 'comment') {
-                    $action = 'commented on your post';
-                } elseif ($row['NotificationType'] === 'reply') {
-                    $action = 'replied to your comment on';
-                } else {
-                    $action = 'started following you';
-                }
+                    // The notification type tells the member what happened.
+                    if ($row['NotificationType'] === 'comment') {
+                        $action = 'commented on your post';
+                    } elseif ($row['NotificationType'] === 'reply') {
+                        $action = 'replied to your comment on';
+                    } else {
+                        $action = 'started following you';
+                    }
 
-                // The card of a notification that is read is a little quieter.
-                $textClass = 'wrap-anywhere';
-                if (!$isUnread) {
-                    $textClass = 'wrap-anywhere opacity-80';
-                }
-                ?>
-                <li class="tbh-card flex items-center gap-1">
-                    <form method="post" action="<?= e(url('open-notification')) ?>" class="min-w-0 flex-1">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="id" value="<?= (int)$row['NotificationID'] ?>">
-                        <button type="submit" class="flex w-full cursor-pointer items-start gap-3 rounded-box p-4 text-left">
-                            <?= avatar($row, 40) ?>
-                            <span class="min-w-0 flex-1">
-                                <span class="block <?= e($textClass) ?>">
-                                    <span class="font-bold">@<?= e($row['Username']) ?></span>
-                                    <?= e($action) ?>
-                                    <?php // Only a comment or a reply has a post. A follow has no post title. ?>
-                                    <?php if ($row['PostTitle'] !== null): ?>
-                                        <span class="font-bold">“<?= e($row['PostTitle']) ?>”</span>
-                                    <?php endif; ?>
-                                </span>
-                                <span class="mt-1 block text-sm opacity-80"><?= e(when($row['CreatedAt'])) ?></span>
-                            </span>
-                            <?php if ($isUnread): ?>
-                                <span class="badge badge-primary badge-sm shrink-0">New</span>
-                            <?php endif; ?>
-                        </button>
-                    </form>
-                    <?php // Only a notification that is already read can be deleted. The model checks this again. ?>
-                    <?php if (!$isUnread): ?>
-                        <form method="post" action="<?= e(url('delete-notification')) ?>" class="shrink-0 p-1">
+                    // Comments use a speech bubble; a new follower uses a person icon.
+                    if ($row['NotificationType'] === 'follow') {
+                        $typeIcon = icon('user', 22);
+                    } else {
+                        $typeIcon = icon('comment', 22);
+                    }
+
+                    // Keep the quote short and remove its saved formatting marks.
+                    $quote = '';
+                    if ($row['CommentText'] !== null) {
+                        $quote = plain_formatted_text($row['CommentText']);
+                        if (mb_strlen($quote) > 120) {
+                            $quote = mb_substr($quote, 0, 120) . '…';
+                        }
+                    }
+                    $fullName = $row['FirstName'] . ' ' . $row['LastName'];
+                    ?>
+                    <li class="flex items-start">
+                        <form method="post" action="<?= e(url('open-notification')) ?>" class="min-w-0 flex-1">
                             <?= csrf_field() ?>
                             <input type="hidden" name="id" value="<?= (int)$row['NotificationID'] ?>">
-                            <button type="submit" class="btn btn-ghost btn-sm btn-circle" aria-label="Delete this notification"><?= icon('trash', 16) ?></button>
+                            <button type="submit" class="flex w-full cursor-pointer gap-4 py-5 text-left">
+                                <?= avatar($row, 40) ?>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block wrap-anywhere">
+                                        <strong><?= e($fullName) ?></strong>
+                                        <?php if ($isUnread): ?>
+                                            <span class="badge badge-primary badge-xs ml-1 align-middle">new</span>
+                                        <?php endif; ?>
+                                    </span>
+                                    <span class="block text-sm opacity-80 wrap-anywhere">
+                                        @<?= e($row['Username']) ?> <?= e($action) ?>
+                                        <?php if ($row['PostTitle'] !== null): ?>
+                                            <span class="font-bold">“<?= e($row['PostTitle']) ?>”</span>
+                                        <?php endif; ?>
+                                    </span>
+                                    <?php if ($quote !== ''): ?>
+                                        <span class="mt-2 block font-display text-xl wrap-anywhere"><?= e($quote) ?></span>
+                                    <?php endif; ?>
+                                    <span class="mt-2 block text-sm opacity-80"><?= e(when($row['CreatedAt'])) ?></span>
+                                </span>
+                                <span class="shrink-0 text-info" aria-hidden="true"><?= $typeIcon ?></span>
+                            </button>
                         </form>
-                    <?php endif; ?>
-                </li>
-            <?php endforeach; ?>
-        </ul>
+                        <?php // The server also checks that only read notifications can be deleted. ?>
+                        <?php if (!$isUnread): ?>
+                            <form method="post" action="<?= e(url('delete-notification')) ?>" class="mt-4 shrink-0">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="id" value="<?= (int)$row['NotificationID'] ?>">
+                                <button type="submit" class="btn btn-ghost btn-sm btn-circle" aria-label="Delete this notification"><?= icon('x', 16) ?></button>
+                            </form>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endforeach; ?>
+        <p class="mt-10 text-center font-display text-xl opacity-80">That’s everything. <a class="link" href="<?= e(url('create')) ?>">Back to your making.</a></p>
     <?php else: ?>
-        <div class="tbh-card mt-8 p-8 text-center">
-            <p class="font-display text-2xl font-semibold">Nothing here yet</p>
-            <p class="mt-2 opacity-80">You will see a card here when someone comments on one of your posts, replies to a comment of yours or starts to follow you.</p>
-        </div>
+        <p class="mt-16 text-center font-display text-xl opacity-80">Nothing here yet. <a class="link" href="<?= e(url('create')) ?>">Back to your making.</a></p>
     <?php endif; ?>
 </section>

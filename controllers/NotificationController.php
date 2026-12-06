@@ -1,13 +1,14 @@
 <?php
 /*
-NotificationController  =  the Notifications page and its three buttons. Members only (route access 'member').
+NotificationController  =  the Notifications page and its buttons. Members only (route access 'member').
 
   index()    GET   the list, the newest first
   open()     POST  click on one notification: mark it as read, then go to the post / the profile it is about
   readAll()  POST  "Mark all as read"
   delete()   POST  delete ONE notification that is already read
+  deleteRead() POST delete ALL notifications that are already read
 
-The three buttons are POST forms with a CSRF token (they change data), never plain links.
+Every form that changes data is POST-only and has a CSRF token, never a plain link.
 Every action works for the member in the SESSION (the login). The id of the notification comes from the form,
 but the model always asks "is it MINE?" too, so an id of somebody else's notification does nothing.
 The notifications are made by database triggers when somebody comments, replies or follows. Never for likes.
@@ -24,11 +25,13 @@ class NotificationController extends BaseController
 
         $rows        = $notifications->listFor($myId);
         $unreadCount = $notifications->unreadCount($myId);
+        $readCount   = $notifications->readCount($myId);
 
         $this->render('notifications/index', [
             'title'       => 'Notifications',
             'rows'        => $rows,
             'unreadCount' => $unreadCount,
+            'readCount'   => $readCount,
         ]);
     }
 
@@ -112,14 +115,34 @@ class NotificationController extends BaseController
         redirect_to(url('notifications'));
     }
 
+    // Delete the read notifications and report whether any rows were removed.
+    public function deleteRead(): void
+    {
+        // Check the request is a protected form submission before changing anything.
+        $this->checkForm();
+
+        // Only use the logged-in member's id when deleting.
+        $notifications = new NotificationModel($this->db);
+        $myId          = (int)$this->user['UserID'];
+        $deletedCount  = $notifications->deleteAllRead($myId);
+
+        // Tell the member whether there was anything to remove.
+        if ($deletedCount > 0) {
+            flash_set('success', 'The notifications you have read were deleted.');
+        } else {
+            flash_set('info', 'There was nothing to delete. Only notifications you have read can be deleted.');
+        }
+        redirect_to(url('notifications'));
+    }
+
     // =================================================================
     //   Small helpers (private = only this class may use them)
     // =================================================================
 
-    // The same two checks for all three buttons: it must be a POST, and the CSRF token must be right.
+    // Check that every changing form is a POST and has the right CSRF token.
     private function checkForm(): void
     {
-        // The three addresses are only for the forms. Typing one into the address bar goes back to the list.
+        // The action addresses are only for forms. Typing one into the address bar goes back to the list.
         if (!is_post()) {
             redirect_to(url('notifications'));
         }

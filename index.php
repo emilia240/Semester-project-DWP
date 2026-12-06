@@ -53,6 +53,7 @@ $routes = [
     'open-notification' => ['NotificationController', 'open', 'member'],      // POST only: mark one as read and go to what it is about
     'read-all-notifications' => ['NotificationController', 'readAll', 'member'],  // POST only: "Mark all as read"
     'delete-notification' => ['NotificationController', 'delete', 'member'],  // POST only: delete one notification that is read
+    'delete-read-notifications' => ['NotificationController', 'deleteRead', 'member'],  // POST only: delete all notifications that are read
     'saved'       => ['BoardController', 'saved', 'member'],                 // my saved posts and boards (two tabs)
     'save-board'  => ['BoardController', 'saveBoard', 'member'],            // POST only: save the public board of somebody else, or unsave it
     'board'       => ['BoardController', 'show', 'all'],                    // one board: public for everybody, private only for the owner (403)

@@ -43,9 +43,24 @@ class NotificationModel
         return $count;
     }
 
+    // Count this member's read rows, including older ones. The recipient/read index supports this filter.
+    public function readCount(int $userId): int
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*)
+               FROM `Notification`
+              WHERE `RecipientID` = :me AND `ReadAt` IS NOT NULL'
+        );
+        $stmt->bindValue(':me', $userId, PDO::PARAM_INT);
+        $stmt->execute();
+        $count = (int)$stmt->fetchColumn();
+        return $count;
+    }
+
     /*
     The notifications of one member, the newest first.
     A comment or reply notification also needs the post (to show its title and to open it) -> through the comment.
+    CommentText is included for the short quote shown on the Notifications page.
     A follow notification has no comment, so LEFT JOIN is used: the row stays, and the post columns are NULL.
     */
     public function listFor(int $userId): array
@@ -53,7 +68,7 @@ class NotificationModel
         $stmt = $this->db->prepare(
             'SELECT n.NotificationID, n.NotificationType, n.CreatedAt, n.ReadAt, n.CommentID,
                     a.UserID, a.Username, a.FirstName, a.LastName, a.AvatarFile,
-                    c.PostID, p.PostTitle
+                    c.PostID, c.`CommentText`, p.PostTitle
                FROM `Notification` n
                JOIN `User` a ON a.UserID = n.ActorID
                LEFT JOIN `Comment` c ON c.CommentID = n.CommentID
@@ -132,5 +147,18 @@ class NotificationModel
         $stmt->execute();
         $deleted = $stmt->rowCount() > 0;
         return $deleted;
+    }
+
+    // Delete this member's read rows. The recipient/read index supports this filter.
+    public function deleteAllRead(int $userId): int
+    {
+        $stmt = $this->db->prepare(
+            'DELETE FROM `Notification`
+              WHERE `RecipientID` = :me AND `ReadAt` IS NOT NULL'
+        );
+        $stmt->bindValue(':me', $userId, PDO::PARAM_INT);
+        $stmt->execute();
+        $deletedCount = $stmt->rowCount();
+        return $deletedCount;
     }
 }
