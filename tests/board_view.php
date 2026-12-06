@@ -144,7 +144,7 @@ check_board_view('Other boards have no visibility label', strpos($otherBoards, '
 $hiddenProfile = show_test_profile_tab(false, true, 'boards');
 check_board_view('Hidden profiles show no board cards or tabs', strpos($hiddenProfile, 'Example board') === false && strpos($hiddenProfile, 'aria-label="Profile"') === false);
 
-function show_test_home_boards(?array $user, array $boardRows): string
+function show_test_home_boards(?array $user, array $boardRows, ?array $challenge = null): string
 {
     $tab = 'boards';
     $sort = 'hot';
@@ -167,6 +167,10 @@ $visitorHome = show_test_home_boards(null, $exampleBoards);
 check_board_view('Visitors see public board cards with a Boards return link', strpos($visitorHome, 'Example board') !== false && strpos($visitorHome, 'from%5Btab%5D=boards') !== false);
 $memberHome = show_test_home_boards(['FirstName' => 'Mira', 'RoleName' => 'member'], []);
 check_board_view('Empty Boards tab has a friendly message', strpos($memberHome, 'No public boards yet') !== false);
+check_board_view('Home has no challenge note when none is running', strpos($memberHome, 'This week’s challenge') === false);
+$challengeHome = show_test_home_boards(['FirstName' => 'Mira', 'RoleName' => 'member'], [], ['ChallengeName' => 'Clay <flowers>']);
+check_board_view('Home shows an escaped challenge note linking to the challenge', strpos($challengeHome, 'Clay &lt;flowers&gt;') !== false && strpos($challengeHome, 'href="index.php?page=challenge"') !== false);
+check_board_view('Challenge note works without a Coolest box', strpos($challengeHome, 'This week’s challenge') !== false && strpos($challengeHome, 'Coolest this week</h2>') === false);
 
 // A sample board card checks its pictures, description and action buttons without a database.
 function show_test_board_card(array $extra, array $options): string

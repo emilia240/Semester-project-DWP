@@ -114,6 +114,9 @@ check_challenge('Last ended challenge is used when none is running', $model->cur
 $db = new ExampleChallengeConnection([false, false]);
 $model = new ChallengeModel($db);
 check_challenge('No current or ended challenge gives null', $model->current() === null);
+$db = new ExampleChallengeConnection([false]);
+$model = new ChallengeModel($db);
+check_challenge('Home gets no challenge when none is running', $model->running() === null && count($db->queries) === 1);
 
 $_GET = ['id' => 'abc'];
 $db = new ExampleChallengeConnection([false]);

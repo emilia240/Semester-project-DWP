@@ -38,15 +38,25 @@ class ChallengeModel
         return $row;
     }
 
-    // Show the running challenge, or the most recently ended one if none is running.
+    // Find the challenge running today for the Home box, or null when none is running.
     // No date index exists, so the database checks the Challenge rows for these dates.
+    public function running(): ?array
+    {
+        $stmt = $this->db->prepare(self::SELECT . ' WHERE CURDATE() BETWEEN c.StartDate AND c.EndDate ORDER BY c.StartDate DESC LIMIT 1');
+        $stmt->execute();
+        $row = $stmt->fetch();
+        if ($row === false) {
+            return null;
+        }
+        return $row;
+    }
+
+    // Show the running challenge, or the most recently ended one if none is running.
     public function current(): ?array
     {
-        $running = $this->db->prepare(self::SELECT . ' WHERE CURDATE() BETWEEN c.StartDate AND c.EndDate ORDER BY c.StartDate DESC LIMIT 1');
-        $running->execute();
-        $row = $running->fetch();
-        if ($row !== false) {
-            return $row;
+        $running = $this->running();
+        if ($running !== null) {
+            return $running;
         }
 
         $last = $this->db->prepare(self::SELECT . ' WHERE CURDATE() > c.EndDate ORDER BY c.EndDate DESC LIMIT 1');

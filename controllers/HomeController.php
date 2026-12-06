@@ -142,6 +142,10 @@ class HomeController extends BaseController
 
         $maker = $model->makerOfTheWeek();
 
+        // The Home box is shown only while a challenge is running.
+        $challengeModel = new ChallengeModel($this->db);
+        $runningChallenge = $challengeModel->running();
+
         $this->render('home', [
             'title'   => site_name(),
             'posts'   => $visiblePosts,
@@ -159,6 +163,7 @@ class HomeController extends BaseController
             // Keep the feed choices when opening a post from this page.
             'postOrigin' => ['page' => 'home', 'pg' => $pg, 'tab' => $tab, 'sort' => $sort, 'cat' => $pickedIds],
             'coolest' => $model->coolest($this->viewerId()),
+            'challenge' => $runningChallenge,
             'maker'   => $maker,
             // The newest comments under the maker's post fade in and out on the maker card.
             'makerComments' => $maker !== null ? (new CommentModel($this->db))->latestForPost((int)$maker['PostID'], 6) : [],

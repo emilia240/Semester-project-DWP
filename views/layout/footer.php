@@ -12,7 +12,7 @@
             <p class="mt-4 font-hand text-2xl text-accent">Made slowly, by hand.</p>
         </div>
 
-        <?php // Like the daisy design: a member sees Hot feed and Boards (the two tabs of the home page), everybody sees Explore. Saved is for members. Challenge comes when that page is built. ?>
+        <?php // Members see Hot feed, Boards and Saved; everybody sees Explore and Challenge. ?>
         <nav aria-label="Explore">
             <h2 class="font-sans text-xs font-bold uppercase tracking-widest opacity-80">Explore</h2>
             <ul class="mt-3 space-y-2">
@@ -22,6 +22,7 @@
                     <li><a class="link link-hover" href="<?= e(url('saved')) ?>">Saved</a></li>
                 <?php endif; ?>
                 <li><a class="link link-hover" href="<?= e(url('explore')) ?>">Explore</a></li>
+                <li><a class="link link-hover" href="<?= e(url('challenge')) ?>">Challenge</a></li>
             </ul>
         </nav>
 

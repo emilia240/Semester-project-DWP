@@ -7,6 +7,7 @@ The front page. One address, three versions:
 Under the top part: the feed with the tabs "Hot feed", "Boards" and "Following" (members only), and next to it the box "Coolest this week".
 Inside the Hot feed buttons sort by "Hot" or "Newest". A member also sees the craft chips "Your chosen categories" there, with a link to change them. The maker of the week sits next to the greeting.
 Needs: $user, $posts (the cards to show), $boardRows (public boards on the Boards tab), $tab ('hot', 'boards' or 'following'), $sort ('hot' or 'newest'), $coolest (up to 4 cards for "Coolest this week"),
+       $challenge (the running challenge, or null when there is none),
        $maker (the maker of the week, or null: then the card is left out), $makerComments (their post's newest comments, may be empty),
        $chips (the craft chips of a member: name, on or off, link), $pickedIds (the ticked craft ids), $clearUrl (the Hot feed without ticks),
        $pg (the page number), $hasNext (is there a next page?), $atPageLimit,
@@ -107,12 +108,14 @@ Needs: $user, $posts (the cards to show), $boardRows (public boards on the Board
 
 <?php
 /* the feed: tabs, then the posts. A few for visitors (with a Join prompt), more for members.
-   Next to it (above it on a phone) the box "Coolest this week". With no likes this week the box is left out and the feed gets the full width. */
-$hasAside = !empty($coolest);
+   Next to it (above it on a phone) are the Coolest and Challenge boxes. Empty boxes are left out. */
+$hasAside = !empty($coolest) || $challenge !== null;
 ?>
 <section class="mx-auto grid max-w-[120rem] gap-10 px-4 pb-16 sm:px-16 md:px-24 lg:px-40 <?= $hasAside ? 'lg:grid-cols-[minmax(0,1fr)_25rem]' : '' ?>" id="feed" aria-labelledby="feed-h">
     <?php if ($hasAside): ?>
         <aside class="space-y-5 self-start lg:order-2 lg:sticky lg:top-20" aria-label="This week">
+            <?php // Only show Coolest when posts have received likes this week. ?>
+            <?php if (!empty($coolest)): ?>
             <div class="relative rounded-box border-2 border-dashed border-accent bg-base-200 p-5">
                 <span class="absolute -right-2 -top-5 rotate-[14deg] text-accent" aria-hidden="true"><?= craft_icon('star', 40) ?></span>
                 <h2 class="font-display text-2xl font-semibold">Coolest this week</h2>
@@ -122,6 +125,17 @@ $hasAside = !empty($coolest);
                 <div class="mt-5 grid grid-cols-2 items-start gap-x-4">
                     <?php foreach ($coolest as $i => $p) { partial('polaroid_card', ['p' => $p, 'i' => $i, 'postOrigin' => $postOrigin]); } ?>
                 </div>
+                <?php endif; ?>
+
+                <?php // The note links to the challenge only while one is running. ?>
+                <?php if ($challenge !== null): ?>
+                    <a href="<?= e(url('challenge')) ?>" class="relative block rotate-[1.5deg] bg-[#f7e7a6] p-5 pt-7 text-[#2f2f2c] shadow-lg transition hover:rotate-0 hover:shadow-xl focus-visible:rotate-0">
+                        <span class="absolute -top-3 left-1/2 -translate-x-1/2 text-primary" aria-hidden="true"><?= craft_icon('pin', 30) ?></span>
+                        <span class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest"><?= icon('trophy', 16) ?> This week’s challenge</span>
+                        <span class="wrap-anywhere mt-2 block font-display text-2xl font-semibold leading-tight"><?= e($challenge['ChallengeName']) ?></span>
+                        <span class="mt-3 inline-flex items-center gap-1 font-bold underline decoration-2 underline-offset-4">See the challenge <?= icon('arrow', 16) ?></span>
+                    </a>
+                <?php endif; ?>
             </div>
         </aside>
     <?php endif; ?>
