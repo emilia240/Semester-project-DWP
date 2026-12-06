@@ -79,8 +79,8 @@ Needs: $user, $posts (the cards to show), $boardRows (public boards on the Board
         <?php if ($maker !== null) { partial('maker_card', ['maker' => $maker, 'comments' => $makerComments, 'postOrigin' => $postOrigin]); } ?>
     </section>
 <?php else: ?>
-    <?php // Members get a compact welcome and more room for the maker card on large screens. ?>
-    <section class="mx-auto grid max-w-[120rem] gap-10 px-4 pb-10 pt-12 sm:px-16 md:px-24 lg:px-40 <?= $maker !== null ? ($user['RoleName'] === 'admin' ? 'md:grid-cols-2 md:items-center' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-center') : '' ?>">
+    <?php // Members get five parts for the welcome and four for the maker card on large screens. ?>
+    <section class="mx-auto grid max-w-[120rem] gap-10 px-4 pb-10 pt-12 sm:px-16 md:px-24 lg:px-40 <?= $maker !== null ? ($user['RoleName'] === 'admin' ? 'md:grid-cols-2 md:items-center' : 'lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:items-center') : '' ?>">
         <div class="min-w-0">
         <?php if ($user['RoleName'] === 'admin'): ?>
             <p class="font-hand text-5xl leading-none text-accent sm:text-6xl">Hi Boss</p>
@@ -96,6 +96,13 @@ Needs: $user, $posts (the cards to show), $boardRows (public boards on the Board
         </div>
         <?php if ($maker !== null) { partial('maker_card', ['maker' => $maker, 'comments' => $makerComments, 'wide' => $user['RoleName'] !== 'admin', 'postOrigin' => $postOrigin]); } ?>
     </section>
+<?php endif; ?>
+
+<?php // A line separates the member welcome from the feed below. ?>
+<?php if ($user !== null): ?>
+    <div class="mx-auto max-w-[120rem] px-4 pb-8 sm:px-16 md:px-24 lg:px-40">
+        <hr class="border-base-300">
+    </div>
 <?php endif; ?>
 
 <?php

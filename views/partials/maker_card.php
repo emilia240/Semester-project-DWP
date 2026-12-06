@@ -3,7 +3,7 @@
 "Maker of the week": a cut-out card with a taped polaroid. The maker is calculated by the view maker_of_the_week (the post with the most
 likes + saves this week). We do not tell members how, so nobody chases likes. Visitors cannot open profiles, so the card opens the post.
 The photo keeps its own shape: nothing is cropped, a blurred copy of it fills the empty space. Colours are theme tokens (light and dark).
-Reading order, from big to small: the card title, the maker's username, the tagline, then the link to the post.
+The photo and its pill open the post. The maker's avatar and username sit above the card title.
 Needs: $maker = the row from PostModel::makerOfTheWeek(), $comments = the newest comments under that post (may be empty).
 Optional: $wide lets the card fill the wider member welcome column.
 */
@@ -19,24 +19,23 @@ $wide = $wide ?? false;
 
         <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
             <?php // A paper frame and tape match the polaroids in "Coolest this week". ?>
-            <a href="<?= $href ?>" class="group relative block w-3/4 shrink-0 rotate-[2deg] self-center rounded-md border border-base-content/15 bg-base-100 p-2 pb-3 shadow-md transition hover:rotate-0 hover:shadow-xl focus-visible:rotate-0 sm:w-[46%]" aria-label="Open <?= e($maker['PostTitle']) ?>">
+            <a href="<?= $href ?>" class="group relative block w-3/4 max-w-[14rem] shrink-0 rotate-[2deg] self-center rounded-md border border-base-content/15 bg-base-100 p-2 pb-3 shadow-md transition hover:rotate-0 hover:shadow-xl focus-visible:rotate-0 sm:w-[46%]" aria-label="Open <?= e($maker['PostTitle']) ?>">
                 <span class="absolute -top-3 left-1/2 z-10 h-6 w-20 -translate-x-1/2 rotate-[-4deg] bg-accent/40" aria-hidden="true"></span>
                 <span class="relative block overflow-hidden rounded-sm bg-base-300">
-                    <span class="relative block aspect-[4/5] w-full">
+                    <span class="relative block aspect-square w-full">
                         <img src="<?= e($file) ?>" alt="" aria-hidden="true" class="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-2xl">
                         <img src="<?= e($file) ?>" alt="<?= e($maker['AltText'] ?? $maker['PostTitle']) ?>" class="relative h-full w-full object-contain">
                     </span>
+                    <?php // The pill is inside the photo link, so both open the same post. ?>
+                    <span class="absolute bottom-2 left-1/2 w-max max-w-[calc(100%-1rem)] -translate-x-1/2 rounded-full bg-base-100/90 px-2 py-1 text-center text-xs font-semibold leading-tight text-base-content shadow-sm">Check out their work</span>
                 </span>
                 <?php // Long titles wrap inside the frame instead of stretching it. ?>
                 <span class="mt-2 block wrap-anywhere px-1 font-hand text-xl leading-tight group-hover:underline"><?= e($maker['PostTitle']) ?></span>
             </a>
 
             <div class="min-w-0 flex-1 text-center sm:text-left">
-                <h2 class="font-hand text-3xl leading-none text-accent sm:text-4xl">Maker of the week</h2>
-                <svg class="mx-auto mt-1 text-accent sm:mx-0" width="150" height="10" viewBox="0 0 150 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 6c12-6 22 6 34 0s22 6 34 0 22 6 34 0 22 6 40 0"/></svg>
-
-                <?php // Just the username, in the same size, beside the avatar. ?>
-                <p class="mt-4 flex items-center justify-center gap-2 sm:justify-start">
+                <?php // The maker's avatar and username come before the title. ?>
+                <p class="flex items-center justify-center gap-2 sm:justify-start">
                     <?= avatar($maker, 40) ?>
                     <?php if (logged_in()): ?>
                         <a href="<?= e(url('profile', ['id' => $maker['UserID']])) ?>" class="wrap-anywhere text-lg font-semibold hover:underline"><?= e($maker['Username']) ?></a>
@@ -44,7 +43,8 @@ $wide = $wide ?? false;
                         <span class="wrap-anywhere text-lg font-semibold"><?= e($maker['Username']) ?></span>
                     <?php endif; ?>
                 </p>
-                <?php if (!empty($maker['Tagline'])): ?><p class="wrap-anywhere mt-2 text-sm opacity-80"><?= e($maker['Tagline']) ?></p><?php endif; ?>
+                <h2 class="mt-3 font-hand text-2xl leading-none text-accent sm:text-3xl">Maker of the week</h2>
+                <svg class="mx-auto mt-1 max-w-full text-accent sm:mx-0" width="150" height="10" viewBox="0 0 150 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 6c12-6 22 6 34 0s22 6 34 0 22 6 34 0 22 6 40 0"/></svg>
 
                 <?php if ($comments): ?>
                     <?php // The newest comments, one at a time. All of them sit in the same grid cell, so the card never jumps. Without JavaScript the first one stays. ?>
@@ -61,9 +61,6 @@ $wide = $wide ?? false;
                         </div>
                     </div>
                 <?php endif; ?>
-
-                <?php // This link opens the post at the top. ?>
-                <a href="<?= $href ?>" class="mt-4 inline-flex max-w-full items-center text-xs font-semibold underline decoration-accent decoration-2 underline-offset-4 hover:text-accent">Check out their work</a>
             </div>
         </div>
     </div>
