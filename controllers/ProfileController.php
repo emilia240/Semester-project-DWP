@@ -7,6 +7,7 @@ ProfileController  =  the profile page of a member.
          index.php?page=profile&id=7                 the profile of member number 7
          index.php?page=profile&show=draft           my own posts, only the drafts (also: published, all)
   follow follow or unfollow a member   (members only, POST only: the button on the profile)
+  followers show a member's followers or following list (members only)
   edit   edit my own name, username, tagline, about text, badge, crafts and links   (members only)
          index.php?page=edit-profile
 
@@ -165,6 +166,78 @@ class ProfileController extends BaseController
     }
 
     // =================================================================
+    //   The Followers / Following lists of a member (members only)
+    // =================================================================
+    public function followers(): void
+    {
+        // No id means my own list. readId returns 0 for an invalid id.
+        $myId = (int)$this->user['UserID'];
+        $profileId = $myId;
+        if (isset($_GET['id'])) {
+            $profileId = $this->readId($_GET['id']);
+        }
+        if ($profileId === 0) {
+            $this->notFound();
+            return;
+        }
+
+        // The list owner must exist and must not be banned for another viewer.
+        $users = new UserModel($this->db);
+        $member = $users->findProfile($profileId);
+        if ($member === null) {
+            $this->notFound();
+            return;
+        }
+        $isOwn = false;
+        if ($profileId === $myId) {
+            $isOwn = true;
+        }
+        if ($isOwn === false && is_banned($member)) {
+            $this->notFound();
+            return;
+        }
+
+        // Only the owner and admins may open lists belonging to a private profile.
+        $isAdmin = false;
+        if ($this->user['RoleName'] === 'admin') {
+            $isAdmin = true;
+        }
+        if ((int)$member['IsProfilePublic'] === 0 && $isOwn === false && $isAdmin === false) {
+            $this->notFound();
+            return;
+        }
+
+        // Accept only the two tab names and respect the owner's follower privacy setting.
+        $tab = 'followers';
+        if (isset($_GET['tab']) && $_GET['tab'] === 'following') {
+            $tab = 'following';
+        }
+        $listsHidden = false;
+        if ((int)$member['ShowFollowerCount'] === 0 && $isOwn === false) {
+            $listsHidden = true;
+        }
+
+        // Load both lists only when the viewer may see them.
+        $followerRows = [];
+        $followingRows = [];
+        if ($listsHidden === false) {
+            $followerRows = $users->followersOf($profileId, $myId);
+            $followingRows = $users->followingOf($profileId, $myId);
+        }
+
+        $this->render('profile/followers', [
+            'title' => 'Followers of @' . $member['Username'],
+            'member' => $member,
+            'tab' => $tab,
+            'listsHidden' => $listsHidden,
+            'followerRows' => $followerRows,
+            'followingRows' => $followingRows,
+            'myId' => $myId,
+            'isAdmin' => $isAdmin,
+        ]);
+    }
+
+    // =================================================================
     //   Follow or unfollow a member   (POST only: the Follow button on a profile and on a post page)
     //   One button does both: if I follow the member already, it unfollows; if not, it follows.
     //   Who is following is always ME, from the login (the session). The form only says WHOM.
@@ -192,6 +265,16 @@ class ProfileController extends BaseController
         $backPostId = $this->readId(post_str('back_post'));
         if ($backPostId !== 0) {
             $backUrl = url_with_post_origin('post', ['id' => $backPostId]);
+        }
+
+        // A list button sends its owner's id and tab, so the member returns to the same list.
+        $listOwnerId = $this->readId(post_str('back_followers'));
+        if ($listOwnerId !== 0) {
+            $listTab = 'followers';
+            if (post_str('back_tab') === 'following') {
+                $listTab = 'following';
+            }
+            $backUrl = url('followers', ['id' => $listOwnerId, 'tab' => $listTab]);
         }
 
         // Step 3: is the form really from our own page? (CSRF token)

@@ -114,6 +114,51 @@ class UserModel
         return (int)$stmt->fetchColumn();
     }
 
+    /*
+    The members who follow this member, newest first. ViewerFollows says if the viewer follows each person.
+    The idx_follow_followed index finds the followers; the Follow primary key checks ViewerFollows.
+    Members with a running ban are hidden, and the list stops at 100 rows.
+    */
+    public function followersOf(int $userId, int $viewerId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT u.`UserID`, u.`Username`, u.`FirstName`, u.`LastName`, u.`AvatarFile`, u.`Badge`, u.`IsProfilePublic`,
+                    EXISTS (SELECT 1 FROM `Follow` v WHERE v.`FollowerID` = :viewer AND v.`FollowedID` = u.`UserID`) AS ViewerFollows
+               FROM `Follow` f
+               JOIN `User` u ON u.`UserID` = f.`FollowerID`
+              WHERE f.`FollowedID` = :id AND (u.`IsBanned` = 0 OR u.`BannedUntil` <= NOW())
+              ORDER BY f.`FollowedAt` DESC, u.`UserID` DESC
+              LIMIT 100'
+        );
+        $stmt->bindValue(':viewer', $viewerId, PDO::PARAM_INT);
+        $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
+        $stmt->execute();
+        $rows = $stmt->fetchAll();
+        return $rows;
+    }
+
+    /*
+    The members this member follows. The Follow primary key finds the list and checks ViewerFollows.
+    This uses the same ban rule and limit as the followers list.
+    */
+    public function followingOf(int $userId, int $viewerId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT u.`UserID`, u.`Username`, u.`FirstName`, u.`LastName`, u.`AvatarFile`, u.`Badge`, u.`IsProfilePublic`,
+                    EXISTS (SELECT 1 FROM `Follow` v WHERE v.`FollowerID` = :viewer AND v.`FollowedID` = u.`UserID`) AS ViewerFollows
+               FROM `Follow` f
+               JOIN `User` u ON u.`UserID` = f.`FollowedID`
+              WHERE f.`FollowerID` = :id AND (u.`IsBanned` = 0 OR u.`BannedUntil` <= NOW())
+              ORDER BY f.`FollowedAt` DESC, u.`UserID` DESC
+              LIMIT 100'
+        );
+        $stmt->bindValue(':viewer', $viewerId, PDO::PARAM_INT);
+        $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
+        $stmt->execute();
+        $rows = $stmt->fetchAll();
+        return $rows;
+    }
+
     // Does this member follow that member? True or false. (One row in Follow = one "follow".)
     public function isFollowing(int $followerId, int $followedId): bool
     {

@@ -105,8 +105,9 @@ $fullName = $member['FirstName'] . ' ' . $member['LastName'];
             <?php if ($showFollowers): ?>
                 <div class="mt-7 grid grid-cols-3 divide-x divide-base-300 border-t border-base-300 pt-5 text-center">
                     <div><p class="font-display text-3xl font-semibold"><?= e((string)$publishedCount) ?></p><p class="text-sm opacity-80">posts</p></div>
-                    <div><p class="font-display text-3xl font-semibold"><?= e(number_format($followers)) ?></p><p class="text-sm opacity-80">followers</p></div>
-                    <div><p class="font-display text-3xl font-semibold"><?= e((string)$following) ?></p><p class="text-sm opacity-80">following</p></div>
+                    <?php // The numbers open this member's followers and following lists. ?>
+                    <a href="<?= e(url('followers', ['id' => $member['UserID'], 'tab' => 'followers'])) ?>" class="block hover:bg-base-100"><p class="font-display text-3xl font-semibold"><?= e(number_format($followers)) ?></p><p class="text-sm opacity-80">followers</p></a>
+                    <a href="<?= e(url('followers', ['id' => $member['UserID'], 'tab' => 'following'])) ?>" class="block hover:bg-base-100"><p class="font-display text-3xl font-semibold"><?= e((string)$following) ?></p><p class="text-sm opacity-80">following</p></a>
                 </div>
             <?php else: ?>
                 <div class="mt-7 grid grid-cols-1 border-t border-base-300 pt-5 text-center">

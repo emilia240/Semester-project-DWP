@@ -94,6 +94,7 @@ function avatar(array $user, int $size = 40): string
         24 => 'size-6 text-[10px]',
         36 => 'size-9 text-sm',
         40 => 'size-10 text-base',
+        48 => 'size-12 text-lg',
         56 => 'size-14 text-xl',
         64 => 'size-16 text-2xl',
         120 => 'size-30 text-5xl',
