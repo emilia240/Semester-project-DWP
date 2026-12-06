@@ -88,7 +88,9 @@ check_board_feed('A description and public choice are passed to the database', $
 
 // Each list passes the viewer ID so the card can show whether they saved it.
 $model->publicBoards(24, 4);
-check_board_feed('Public boards use the viewer and the requested limit', $db->statement->values[':viewer'] === 4 && $db->statement->values[':limit'] === 24);
+check_board_feed('Home leaves boards already saved by this member out', strpos($db->query, 'NOT EXISTS (SELECT 1 FROM `UserSavedBoard` saved') !== false && strpos($db->query, 'saved.UserID = :homeViewer') !== false && $db->statement->values[':homeViewer'] === 4 && $db->statement->values[':viewer'] === 4 && $db->statement->values[':limit'] === 24);
+$model->publicBoards(24, 0);
+check_board_feed('Visitors still see all public boards', strpos($db->query, 'NOT EXISTS (SELECT 1 FROM `UserSavedBoard` saved') === false && $db->statement->values[':viewer'] === 0);
 $model->ofOwner(2, true, 4);
 check_board_feed('Another member sees only public boards', strpos($db->query, 'b.IsPublic = 1') !== false && $db->statement->values[':owner'] === 2 && $db->statement->values[':viewer'] === 4);
 $model->ofOwner(4, false, 4);

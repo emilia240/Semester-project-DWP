@@ -262,7 +262,15 @@ class BoardModel
                               JOIN `User` maker ON maker.UserID = xp.UserID
                               WHERE x.BoardID = b.BoardID AND xp.IsDraft = 0
                                 AND (maker.IsBanned = 0 OR maker.BannedUntil <= NOW()))';
-        $rows = $this->cards('', $where, [], 'LastAddedAt DESC, b.BoardID DESC', $limit, $viewerId);
+        $params = [];
+        // Home is a discovery list for members, so leave out boards they already saved.
+        if ($viewerId > 0) {
+            $where = $where . ' AND NOT EXISTS (SELECT 1 FROM `UserSavedBoard` saved
+                                                WHERE saved.UserID = :homeViewer AND saved.BoardID = b.BoardID)';
+            // This separate name is needed because PDO MySQL may not allow reusing one placeholder twice.
+            $params[':homeViewer'] = $viewerId;
+        }
+        $rows = $this->cards('', $where, $params, 'LastAddedAt DESC, b.BoardID DESC', $limit, $viewerId);
         return $rows;
     }
 
