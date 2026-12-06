@@ -247,6 +247,17 @@ class PostModel
         );
     }
 
+    /*
+    Published entries of one challenge, newest first, with the same ban rule as the feed.
+    The idx_post_challenge index finds the posts linked to the challenge.
+    */
+    public function forChallenge(int $challengeId, int $limit, int $viewerId = 0): array
+    {
+        return $this->cards(
+            self::FEED_WHERE . ' AND p.ChallengeID = :challenge', [':challenge' => $challengeId], $limit, 0, $viewerId
+        );
+    }
+
     // Count this member's new posts, including drafts, for the posting limit.
     // CreatedAt never changes when a draft is published. NOW() uses the same database clock.
     // idx_post_user_created helps the database find this member's recent posts.

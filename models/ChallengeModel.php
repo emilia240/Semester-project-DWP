@@ -1,0 +1,60 @@
+<?php
+/*
+ChallengeModel reads the weekly challenges and who joined them for the Challenge page.
+The database works out whether each challenge is upcoming, running or ended using its own date.
+*/
+class ChallengeModel
+{
+    private PDO $db;
+
+    public function __construct(PDO $db)
+    {
+        $this->db = $db;
+    }
+
+    /*
+    CASE works like if / else in SQL. The smaller queries count members and visible published entries.
+    The indexes idx_userchallenge_challenge and idx_post_challenge help find those rows.
+    */
+    private const SELECT = "SELECT c.ChallengeID, c.ChallengeName, c.Description, c.StartDate, c.EndDate,
+                   CASE WHEN CURDATE() < c.StartDate THEN 'upcoming'
+                        WHEN CURDATE() > c.EndDate THEN 'ended'
+                        ELSE 'running' END AS Status,
+                   (SELECT COUNT(*) FROM `UserChallenge` uc WHERE uc.ChallengeID = c.ChallengeID) AS JoinedCount,
+                   (SELECT COUNT(*) FROM `Post` p JOIN `User` u ON u.UserID = p.UserID
+                     WHERE p.ChallengeID = c.ChallengeID AND p.IsDraft = 0 AND (u.IsBanned = 0 OR u.BannedUntil <= NOW())) AS EntryCount
+              FROM `Challenge` c";
+
+    // Find one challenge by id. The primary key finds its row.
+    public function find(int $challengeId): ?array
+    {
+        $stmt = $this->db->prepare(self::SELECT . ' WHERE c.ChallengeID = :id');
+        $stmt->bindValue(':id', $challengeId, PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch();
+        if ($row === false) {
+            return null;
+        }
+        return $row;
+    }
+
+    // Show the running challenge, or the most recently ended one if none is running.
+    // No date index exists, so the database checks the Challenge rows for these dates.
+    public function current(): ?array
+    {
+        $running = $this->db->prepare(self::SELECT . ' WHERE CURDATE() BETWEEN c.StartDate AND c.EndDate ORDER BY c.StartDate DESC LIMIT 1');
+        $running->execute();
+        $row = $running->fetch();
+        if ($row !== false) {
+            return $row;
+        }
+
+        $last = $this->db->prepare(self::SELECT . ' WHERE CURDATE() > c.EndDate ORDER BY c.EndDate DESC LIMIT 1');
+        $last->execute();
+        $row = $last->fetch();
+        if ($row !== false) {
+            return $row;
+        }
+        return null;
+    }
+}

@@ -196,6 +196,12 @@ class PostController extends BaseController
         $errors     = [];
         $old        = $this->valuesFromPost($post);
 
+        // A new post opened from the Challenge page starts with its running challenge ticked.
+        // A submitted form is read again below, so the member's choice is kept.
+        if ($post === null && $challenge !== null && isset($_GET['challenge']) && $_GET['challenge'] === '1') {
+            $old['challenge'] = true;
+        }
+
         if (is_post()) {
             if (ImageUploader::requestTooBig()) {
                 // Over post_max_size PHP throws away the WHOLE form (also the CSRF token), so this must be checked FIRST,

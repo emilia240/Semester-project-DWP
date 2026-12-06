@@ -54,6 +54,12 @@ check_navigation('Board return page', post_back_url() === 'index.php?page=board&
 $_GET['from'] = ['page' => 'board', 'id' => 'abc'];
 check_navigation('Board with a bad id', post_back_url() === 'index.php?page=board');
 
+// Challenge entries return to the same challenge, but an invalid id is dropped.
+$_GET['from'] = ['page' => 'challenge', 'id' => '7'];
+check_navigation('Challenge return page', post_back_url() === 'index.php?page=challenge&id=7');
+$_GET['from'] = ['page' => 'challenge', 'id' => 'abc'];
+check_navigation('Challenge with a bad id', post_back_url() === 'index.php?page=challenge');
+
 // The Saved page keeps its tab. Any other word is dropped.
 $_GET['from'] = ['page' => 'saved', 'tab' => 'boards'];
 check_navigation('Saved boards tab', post_back_url() === 'index.php?page=saved&tab=boards');

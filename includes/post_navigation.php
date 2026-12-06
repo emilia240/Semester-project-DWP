@@ -12,7 +12,7 @@ function post_origin($value): array
     }
 
     $page = $value['page'];
-    if (!in_array($page, ['home', 'explore', 'profile', 'members', 'notifications', 'board', 'saved'], true)) {
+    if (!in_array($page, ['home', 'explore', 'profile', 'members', 'notifications', 'board', 'saved', 'challenge'], true)) {
         return [];
     }
 
@@ -61,8 +61,8 @@ function post_origin($value): array
         }
     }
 
-    // A profile or a board belongs to one member or one board (an id). The profile may also show only drafts.
-    if ($page === 'profile' || $page === 'board') {
+    // A profile, a board or a challenge has an id. The profile may also show only drafts.
+    if ($page === 'profile' || $page === 'board' || $page === 'challenge') {
         if (isset($value['id']) && is_scalar($value['id'])) {
             $id = (string)$value['id'];
             if (ctype_digit($id) && strlen($id) <= 10 && (int)$id > 0) {
