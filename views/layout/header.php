@@ -79,5 +79,18 @@ The bell (notifications) is for members. A search link is added here when that p
 </header>
 <?php // flex-1 = "take all the free space", so a short page pushes the footer down to the bottom of the screen (see the body in head.php). ?>
 <main id="main" class="relative isolate flex-1 pb-24 md:pb-0">
-<?php partial('decor'); ?>
+<?php
+// The craft doodles in the side margins belong to the home page only.
+// Every other page gets one quiet round shape in the top right corner instead (like the circle behind the visitor hero, only smaller).
+// The wrapper hides what sticks out of the page, so the circle never makes the page scroll sideways.
+if ($page === 'home') {
+    partial('decor');
+} else {
+?>
+<div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+    <div class="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-accent/15 sm:h-60 sm:w-60"></div>
+</div>
+<?php
+}
+?>
             <?php // The messages from PHP (flash) are not shown here any more. They are little cards in the corner, put there by views/layout/foot.php. ?>
