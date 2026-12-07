@@ -4,13 +4,15 @@
 </main>
 
 <footer class="border-t border-base-300 bg-base-100 pb-28 md:pb-10">
-    <?php // Five columns on a big screen (the brand and four lists), two on a tablet, one on a phone. The same layout as the daisy design. ?>
-    <div class="mx-auto grid max-w-[120rem] gap-10 px-4 py-12 sm:grid-cols-2 sm:px-16 md:px-24 lg:grid-cols-[1.5fr_repeat(4,1fr)] lg:px-40">
-        <div class="sm:col-span-2 lg:col-span-1">
+    <?php // The brand text sits on the left. The four link columns are ONE group on the right: close to each other and a little away from the brand text. On a phone they stack. ?>
+    <div class="mx-auto flex max-w-[120rem] flex-col gap-10 px-4 py-12 sm:px-16 md:px-24 lg:flex-row lg:justify-between lg:px-40">
+        <div class="max-w-sm">
             <p class="font-display text-2xl font-bold"><?= e(site_name()) ?></p>
-            <p class="mt-2 max-w-sm opacity-80">A place for work made by hands. No generated images, no synthetic feeds, just makers showing what they made and how they made it.</p>
-            <p class="mt-4 font-hand text-2xl text-accent">Made slowly, by hand.</p>
+            <p class="mt-2 opacity-80">A place for work made by hands. No generated images, no synthetic feeds, just makers showing what they made and how they made it.</p>
         </div>
+
+        <?php // The group of columns: two columns on a phone and a tablet, four from a medium screen. ?>
+        <div class="grid grid-cols-2 gap-x-10 gap-y-8 md:grid-cols-4 lg:gap-x-12">
 
         <?php // Members see Hot feed, Boards and Saved; everybody sees Explore and Challenge. ?>
         <nav aria-label="Explore">
@@ -63,6 +65,7 @@
                 <li><a class="link link-hover" href="<?= e(url('copyright')) ?>">Copyright</a></li>
             </ul>
         </nav>
+        </div>
     </div>
     <p class="border-t border-base-300 py-4 text-center text-sm opacity-80">© 2026 <?= e(site_name()) ?> · No ads. No AI images.</p>
 </footer>
