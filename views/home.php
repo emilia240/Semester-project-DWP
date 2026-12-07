@@ -116,16 +116,18 @@ $hasAside = !empty($coolest) || $challenge !== null;
         <aside class="space-y-5 self-start lg:order-2 lg:sticky lg:top-20" aria-label="This week">
             <?php // Only show Coolest when posts have received likes this week. ?>
             <?php if (!empty($coolest)): ?>
-            <div class="relative rounded-box border-2 border-dashed border-accent bg-base-200 p-5">
-                <span class="absolute -right-2 -top-5 rotate-[14deg] text-accent" aria-hidden="true"><?= craft_icon('star', 40) ?></span>
-                <h2 class="font-display text-2xl font-semibold">Coolest this week</h2>
-                <p class="font-hand text-2xl leading-tight text-accent">Pinned up just for you!</p>
+            <div class="relative rounded-box border-2 border-dashed border-accent bg-base-200 p-4">
+                <span class="absolute -right-2 -top-5 rotate-[14deg] text-accent" aria-hidden="true"><?= craft_icon('star', 36) ?></span>
+                <h2 class="font-display text-xl font-semibold">Coolest this week</h2>
+                <p class="font-hand text-xl leading-tight text-accent">Pinned up just for you!</p>
                 <svg class="text-accent" width="120" height="8" viewBox="0 0 120 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M2 4c10-5 18 5 29 0s18 5 29 0 18 5 29 0 18 5 29 0"/></svg>
                 <?php // A grid keeps each tape with its picture instead of splitting it between columns. ?>
-                <div class="mt-5 grid grid-cols-2 items-start gap-x-4">
-                    <?php foreach ($coolest as $i => $p) { partial('polaroid_card', ['p' => $p, 'i' => $i, 'postOrigin' => $postOrigin]); } ?>
+                <div class="mt-4 grid grid-cols-2 items-start gap-x-3">
+                    <?php // compact = true: smaller pictures, so the Coolest box and the challenge note fit on one screen. ?>
+                    <?php foreach ($coolest as $i => $p) { partial('polaroid_card', ['p' => $p, 'i' => $i, 'postOrigin' => $postOrigin, 'compact' => true]); } ?>
                 </div>
-                <?php endif; ?>
+            </div>
+            <?php endif; ?>
 
                 <?php // The note links to the challenge only while one is running. ?>
                 <?php if ($challenge !== null): ?>
@@ -136,7 +138,6 @@ $hasAside = !empty($coolest) || $challenge !== null;
                         <span class="mt-3 inline-flex items-center gap-1 font-bold underline decoration-2 underline-offset-4">See the challenge <?= icon('arrow', 16) ?></span>
                     </a>
                 <?php endif; ?>
-            </div>
         </aside>
     <?php endif; ?>
 
