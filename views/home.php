@@ -283,7 +283,8 @@ $hasAside = !empty($coolest) || $challenge !== null;
             <?php if ($tab === 'following'): ?>
                 <p class="mt-5 font-display text-xl italic opacity-80">Makers you love and cherish in this community.</p>
             <?php endif; ?>
-            <div class="tbh-feed mt-6 columns-1 gap-8 md:columns-2 <?= $hasAside ? '2xl:columns-3' : 'lg:columns-3' ?>">
+            <?php // data-feed-cards: app.js adds the next posts into this box (lazy loading). Without JavaScript the page links below still work. ?>
+            <div data-feed-cards class="tbh-feed mt-6 columns-1 gap-8 md:columns-2 <?= $hasAside ? '2xl:columns-3' : 'lg:columns-3' ?>">
                 <?php foreach ($posts as $p) { partial('post_card', ['p' => $p, 'back' => 'home', 'postOrigin' => $postOrigin, 'user' => $user, 'saveBoards' => $feedSaveBoards[$p['PostID']] ?? []]); } ?>
             </div>
             <?php if ($user === null): ?>
@@ -298,13 +299,16 @@ $hasAside = !empty($coolest) || $challenge !== null;
                 <?php endif; ?>
             <?php else: ?>
                 <?php // Members: Previous / Next page, and a friendly end. ?>
+                <?php // data-feed-footer: app.js swaps this whole box after it has loaded more posts. ?>
+                <div data-feed-footer>
                 <nav class="mt-6 flex items-center justify-between gap-3" aria-label="Pages of the feed">
                     <?php if ($pg > 1): ?>
-                        <a href="<?= e(url('home', $prevParams) . '#feed') ?>" class="btn rounded-full"><?= icon('back', 16) ?> Previous page</a>
+                        <a href="<?= e(url('home', $prevParams) . '#feed') ?>" data-pager-prev class="btn rounded-full"><?= icon('back', 16) ?> Previous page</a>
                     <?php else: ?><span></span><?php endif; ?>
-                    <span class="text-sm opacity-80">Page <?= (int)$pg ?></span>
+                    <span data-pager-label class="text-sm opacity-80">Page <?= (int)$pg ?></span>
                     <?php if ($hasNext && !$atPageLimit): ?>
-                        <a href="<?= e(url('home', $nextParams) . '#feed') ?>" class="btn btn-primary rounded-full">Next page <?= icon('arrow', 16) ?></a>
+                        <?php // data-load-more: with JavaScript this link loads the next posts right here (and by itself when it comes into view). ?>
+                        <a href="<?= e(url('home', $nextParams) . '#feed') ?>" data-load-more class="btn btn-primary rounded-full"><span data-load-more-text>Next page</span> <?= icon('arrow', 16) ?></a>
                     <?php else: ?><span></span><?php endif; ?>
                 </nav>
                 <?php if ($atPageLimit): ?>
@@ -312,6 +316,7 @@ $hasAside = !empty($coolest) || $challenge !== null;
                 <?php elseif (!$hasNext): ?>
                     <p class="mt-8 text-center font-display text-xl opacity-80">You’re all caught up. Go make something!</p>
                 <?php endif; ?>
+                </div>
             <?php endif; ?>
         <?php elseif ($pg > 1): ?>
             <p class="mt-6 text-lg opacity-80">There are no more posts on this page.</p>

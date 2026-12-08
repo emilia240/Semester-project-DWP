@@ -431,6 +431,97 @@ so every check that matters is repeated in PHP.
         });
     }
 
+    /* ---------- Lazy loading on the feed and on Explore: <a data-load-more> inside <div data-feed-footer> ----------
+       Without JavaScript the Previous / Next page links work like before.
+       With JavaScript the Next link becomes "Show more": it asks the server for the next page (the same page the link points to),
+       takes the new posts out of that answer and adds them under the posts we already have (<div data-feed-cards>).
+       It does the same by itself when the link comes into view while scrolling.
+       If anything goes wrong we do what the link would do: go to the next page. */
+    var loadingMore = false;      // true while we wait for the server, so a double click cannot load the same page twice
+    var scrollWatcher = null;     // watches the Show more link and tells us when it comes into view
+
+    // Tidy the footer (page number gone, "Show more" text) and start watching the link.
+    function setUpLoadMore() {
+        var footer = $('[data-feed-footer]');
+        if (!footer) { return; }
+
+        // "Page 2" makes no sense when the posts are added under each other.
+        var pageLabel = $('[data-pager-label]', footer);
+        if (pageLabel) { pageLabel.hidden = true; }
+
+        var moreLink = $('[data-load-more]', footer);
+        if (!moreLink) { return; }   // no more posts: only the friendly end text is shown
+        var moreText = $('[data-load-more-text]', moreLink);
+        if (moreText) { moreText.textContent = 'Show more'; }
+
+        if (scrollWatcher) { scrollWatcher.observe(moreLink); }
+    }
+
+    function loadMore(link) {
+        var feedCards = $('[data-feed-cards]');
+        if (!feedCards || loadingMore) { return; }
+        loadingMore = true;
+        var moreText = $('[data-load-more-text]', link);
+        if (moreText) { moreText.textContent = 'Loading...'; }
+
+        fetch(link.href, { credentials: 'same-origin' })
+            .then(function (response) { return response.text(); })
+            .then(function (html) {
+                // Turn the answer into a page we can search. It is only searched, never shown.
+                var answer = new DOMParser().parseFromString(html, 'text/html');
+                var newCards = $('[data-feed-cards]', answer);
+                var newFooter = $('[data-feed-footer]', answer);
+                if (!newCards || !newFooter) { window.location.href = link.href; return; }
+
+                // Remember the first new post, so keyboard focus has somewhere to go.
+                var firstNewLink = null;
+                // Copy each new post into our page, under the old ones.
+                $$('[data-feed-cards] > *', answer).forEach(function (card) {
+                    var cardCopy = document.importNode(card, true);
+                    feedCards.appendChild(cardCopy);
+                    if (!firstNewLink) { firstNewLink = $('a[aria-label^="Open "]', cardCopy); }
+                });
+
+                // Only move focus if the old link is still focused when loading finishes.
+                var linkHadFocus = document.activeElement === link;
+                // The new footer says if there is a next page again, or shows the friendly end text.
+                var oldFooter = $('[data-feed-footer]');
+                var footerCopy = document.importNode(newFooter, true);
+                // The posts before are already on the page, so there is no Previous link. The Show more link stands in the middle.
+                var prevLink = $('[data-pager-prev]', footerCopy);
+                if (prevLink) { prevLink.hidden = true; }
+                var pager = $('nav', footerCopy);
+                if (pager) { pager.classList.remove('justify-between'); pager.classList.add('justify-center'); }
+                oldFooter.parentNode.replaceChild(footerCopy, oldFooter);
+                if (linkHadFocus && firstNewLink) { firstNewLink.focus(); }
+
+                loadingMore = false;
+                setUpLoadMore();
+            })
+            .catch(function () { window.location.href = link.href; });
+    }
+
+    if ($('[data-feed-cards]')) {
+        // "in view" = the link is on the screen, or 300 pixels below it.
+        if ('IntersectionObserver' in window) {
+            scrollWatcher = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) { loadMore(entry.target); }
+                });
+            }, { rootMargin: '300px' });
+        }
+        // One click handler on the whole page, so it also works for the footer we put in later.
+        document.addEventListener('click', function (event) {
+            var link = event.target.closest('[data-load-more]');
+            if (!link) { return; }
+            // Ctrl / Cmd / Shift + click still opens the next page the normal way (new tab).
+            if (event.ctrlKey || event.metaKey || event.shiftKey) { return; }
+            event.preventDefault();
+            loadMore(link);
+        });
+        setUpLoadMore();
+    }
+
     /* ---------- Visitor hero: change pictures, with a way to stop the movement ----------
        Play overrides the current hover and focus until each one leaves the card.
        A new hover or focus then stops the pictures again. Reduced motion is always respected. */

@@ -87,7 +87,8 @@ Needs: $user (null = a visitor), $posts (the cards to show), $pg (the page numbe
     <?php if ($posts): ?>
         <?php // The wall: each cover photo is a tile. A tile keeps the real shape of its photo (tall, wide or square), so the wall looks uneven, like a stone wall. ?>
         <?php // columns-2 / columns-3 / columns-4 = the number of columns on a phone / a medium screen / a big screen. ?>
-        <div class="mt-8 columns-2 gap-3 md:columns-3 lg:columns-4">
+        <?php // data-feed-cards: app.js adds the next tiles into this box (lazy loading). Without JavaScript the page links below still work. ?>
+        <div data-feed-cards class="mt-8 columns-2 gap-3 md:columns-3 lg:columns-4">
             <?php foreach ($posts as $p): ?>
                 <?php
                 // The maker, in the shape that avatar() wants. (The card query calls these columns Author...)
@@ -127,13 +128,16 @@ Needs: $user (null = a visitor), $posts (the cards to show), $pg (the page numbe
             <?php endif; ?>
         <?php else: ?>
             <?php // Members: Previous / Next page, and a friendly end. ?>
+            <?php // data-feed-footer: app.js swaps this whole box after it has loaded more tiles. ?>
+            <div data-feed-footer>
             <nav class="mt-6 flex items-center justify-between gap-3" aria-label="Pages of the wall">
                 <?php if ($pg > 1): ?>
-                    <a href="<?= e(url('explore', $prevParams)) ?>" class="btn rounded-full"><?= icon('back', 16) ?> Previous page</a>
+                    <a href="<?= e(url('explore', $prevParams)) ?>" data-pager-prev class="btn rounded-full"><?= icon('back', 16) ?> Previous page</a>
                 <?php else: ?><span></span><?php endif; ?>
-                <span class="text-sm opacity-80">Page <?= (int)$pg ?></span>
+                <span data-pager-label class="text-sm opacity-80">Page <?= (int)$pg ?></span>
                 <?php if ($hasNext && !$atPageLimit): ?>
-                    <a href="<?= e(url('explore', $nextParams)) ?>" class="btn btn-primary rounded-full">Next page <?= icon('arrow', 16) ?></a>
+                    <?php // data-load-more: with JavaScript this link loads the next tiles right here (and by itself when it comes into view). ?>
+                    <a href="<?= e(url('explore', $nextParams)) ?>" data-load-more class="btn btn-primary rounded-full"><span data-load-more-text>Next page</span> <?= icon('arrow', 16) ?></a>
                 <?php else: ?><span></span><?php endif; ?>
             </nav>
             <?php if ($atPageLimit): ?>
@@ -141,6 +145,7 @@ Needs: $user (null = a visitor), $posts (the cards to show), $pg (the page numbe
             <?php elseif (!$hasNext): ?>
                 <p class="mt-8 text-center font-display text-xl opacity-80">You’re all caught up. Go make something!</p>
             <?php endif; ?>
+            </div>
         <?php endif; ?>
     <?php elseif ($pg > 1): ?>
         <?php // A page number that is too high: nothing on this page. ?>
