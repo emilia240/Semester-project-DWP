@@ -7,6 +7,7 @@ BoardController  =  boards: saving posts on them and the page of one board.
   saveBoard()      POST  save the public board of somebody else, or take it away again
   savePost()       POST  put a post on one of MY boards, or take it off again (the same button does both)
   newBoard()       POST  make a new board (and, from the post page, put the post on it right away)
+  edit()           GET+POST  change the name and the description of my board (the same method shows the form and saves it)
   setPrivacy()     POST  make my board public or private
   confirmDelete()  GET   the "Are you sure?" page for deleting my board (for people without JavaScript)
   delete()         POST  delete my board (the posts on it stay)
@@ -280,6 +281,81 @@ class BoardController extends BaseController
             flash_set('success', 'Board “' . $name . '” made.');
         }
         redirect_to($this->backAddress($back, $postId, $newBoardId));
+    }
+
+    // =================================================================
+    //   Edit my board: the name and the description (GET shows the form, POST saves it). Never "My saved".
+    // =================================================================
+    public function edit(): void
+    {
+        $boards  = new BoardModel($this->db);
+        $myId    = (int)$this->user['UserID'];
+
+        // The board id stays in the address when the form is shown and when it is saved.
+        $boardId = $this->readQueryId('id');
+        $board   = null;
+        if ($boardId > 0) {
+            $board = $boards->find($boardId);
+        }
+        if ($board === null) {
+            $this->notFound();
+            return;
+        }
+
+        // Only the owner, and never "My saved" (IsDefault = 1). "!==" means "is not exactly equal to"; "||" means "or".
+        $isMine    = ((int)$board['UserID'] === $myId);
+        $isDefault = ((int)$board['IsDefault'] === 1);
+        if ($isMine === false || $isDefault) {
+            $this->forbidden();
+            return;
+        }
+
+        // What the form shows at the start: the saved name and description (a NULL description shows as an empty box).
+        $errors = [];
+        $values = [
+            'name'        => $board['BoardName'],
+            'description' => '',
+        ];
+        if ($board['Description'] !== null) {
+            $values['description'] = $board['Description'];
+        }
+
+        if (is_post()) {
+            if (!csrf_check()) {
+                $errors['form'] = 'The form expired. Please try again.';
+            } else {
+                // Read what was typed. Nothing from a form is trusted yet.
+                $values['name']        = post_str('name');
+                $values['description'] = post_str('description');
+
+                // The name: 1 to 50 characters, and not used by ANOTHER board of mine. mb_strlen() counts letters, not bytes.
+                $nameLength = mb_strlen($values['name']);
+                if ($nameLength < 1 || $nameLength > self::NAME_MAX) {
+                    $errors['name'] = 'Give the board a name of 1 to ' . self::NAME_MAX . ' characters.';
+                } elseif ($boards->nameTakenByOther($myId, $values['name'], $boardId)) {
+                    $errors['name'] = 'You already have a board called “' . $values['name'] . '”.';
+                }
+
+                // The description may be empty, but it must fit in the database column.
+                if (mb_strlen($values['description']) > self::DESCRIPTION_MAX) {
+                    $errors['description'] = 'The description can have at most ' . self::DESCRIPTION_MAX . ' characters.';
+                }
+
+                // No errors: save and go back to the board.
+                if (count($errors) === 0) {
+                    $boards->updateText($boardId, $myId, $values['name'], $values['description']);
+                    flash_set('success', 'The board was saved.');
+                    redirect_to(url('board', ['id' => $boardId]));
+                }
+            }
+        }
+
+        $this->render('board/edit', [
+            'title'   => 'Edit board',
+            'board'   => $board,
+            'values'  => $values,
+            'errors'  => $errors,
+        ]);
     }
 
     // =================================================================

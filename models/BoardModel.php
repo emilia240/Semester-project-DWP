@@ -164,6 +164,19 @@ class BoardModel
         return $count > 0;
     }
 
+    // Is this name used by ANOTHER board of the same member? The board I am changing (:board) does not count against itself.
+    // "<>" means "is not equal to".
+    public function nameTakenByOther(int $userId, string $name, int $boardId): bool
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM `Board` WHERE UserID = :me AND BoardName = :name AND BoardID <> :board');
+        $stmt->bindValue(':me', $userId, PDO::PARAM_INT);
+        $stmt->bindValue(':name', $name);
+        $stmt->bindValue(':board', $boardId, PDO::PARAM_INT);
+        $stmt->execute();
+        $count = (int)$stmt->fetchColumn();
+        return $count > 0;
+    }
+
     // Did this member save this board of somebody else? (The button says "Saved" or "Save board".)
     public function isBoardSaved(int $userId, int $boardId): bool
     {
@@ -336,6 +349,24 @@ class BoardModel
         $add->bindValue(':post', $postId, PDO::PARAM_INT);
         $add->execute();
         return true;
+    }
+
+    // Change the name and the description of one of MY boards, but never "My saved" (its name stays).
+    // An empty description becomes NULL. "AND UserID = :me" and "AND IsDefault = 0" keep it safe, even if the controller forgot to check.
+    public function updateText(int $boardId, int $userId, string $name, string $description): void
+    {
+        $descriptionValue = null;
+        if ($description !== '') {
+            $descriptionValue = $description;
+        }
+        $stmt = $this->db->prepare(
+            'UPDATE `Board` SET BoardName = :name, Description = :description WHERE BoardID = :board AND UserID = :me AND IsDefault = 0'
+        );
+        $stmt->bindValue(':name', $name);
+        $stmt->bindValue(':description', $descriptionValue);
+        $stmt->bindValue(':board', $boardId, PDO::PARAM_INT);
+        $stmt->bindValue(':me', $userId, PDO::PARAM_INT);
+        $stmt->execute();
     }
 
     // Public or private. "AND IsDefault = 0": the board "My saved" always stays private. "AND UserID = :me": only MY board.

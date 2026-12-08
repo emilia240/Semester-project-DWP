@@ -58,6 +58,7 @@ $routes = [
     'saved'       => ['BoardController', 'saved', 'member'],                 // my saved posts and boards (two tabs)
     'save-board'  => ['BoardController', 'saveBoard', 'member'],            // POST only: save the public board of somebody else, or unsave it
     'board'       => ['BoardController', 'show', 'all'],                    // one board: public for everybody, private only for the owner (403)
+    'edit-board'  => ['BoardController', 'edit', 'member'],                 // GET shows the form (?id=), POST saves the new name and description of my board
     'board-privacy' => ['BoardController', 'setPrivacy', 'member'],         // POST only: make my board public or private
     'confirm-delete-board' => ['BoardController', 'confirmDelete', 'member'],  // the "Are you sure?" page (without JavaScript)
     'delete-board' => ['BoardController', 'delete', 'member'],              // POST only: delete my board

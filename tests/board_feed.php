@@ -9,6 +9,7 @@ require_once __DIR__ . '/../models/BoardModel.php';
 class ExampleBoardStatement extends PDOStatement
 {
     public array $values = [];
+    public int $columnValue = 0;
 
     public function __construct(private array $rows)
     {
@@ -28,6 +29,11 @@ class ExampleBoardStatement extends PDOStatement
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
         return $this->rows;
+    }
+
+    public function fetchColumn(int $column = 0): mixed
+    {
+        return $this->columnValue;
     }
 }
 
@@ -85,6 +91,16 @@ $newId = $model->create(4, 'Ideas', '', false);
 check_board_feed('An empty description is NULL and a board starts private', $newId === 7 && $db->statement->values[':description'] === null && $db->statement->values[':public'] === 0);
 $model->create(4, 'Crafts', 'My ideas', true);
 check_board_feed('A description and public choice are passed to the database', $db->statement->values[':description'] === 'My ideas' && $db->statement->values[':public'] === 1);
+
+// Editing checks the owner's other boards and never changes the default board.
+$db = new ExampleBoardConnection([]);
+$model = new BoardModel($db);
+$model->nameTakenByOther(4, 'Crafts', 7);
+check_board_feed('Duplicate check excludes the board being edited', strpos($db->query, 'BoardID <> :board') !== false && $db->statement->values === [':me' => 4, ':name' => 'Crafts', ':board' => 7]);
+$model->updateText(7, 4, 'Crafts', '');
+check_board_feed('Edit keeps the owner and default-board checks and stores an empty description as NULL', strpos($db->query, 'UserID = :me AND IsDefault = 0') !== false && $db->statement->values[':board'] === 7 && $db->statement->values[':me'] === 4 && $db->statement->values[':description'] === null);
+$model->updateText(7, 4, 'Crafts', 'My ideas');
+check_board_feed('Edit passes a non-empty description', $db->statement->values[':description'] === 'My ideas');
 
 // Each list passes the viewer ID so the card can show whether they saved it.
 $model->publicBoards(24, 4);

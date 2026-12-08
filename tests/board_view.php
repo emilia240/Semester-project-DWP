@@ -78,16 +78,29 @@ $_SESSION = ['user_id' => 2];
 $_GET = [];
 $ownerPage = show_test_board(true, false);
 check_board_view('Owner sees privacy, delete and remove controls', strpos($ownerPage, 'Make public') !== false && strpos($ownerPage, 'Delete board') !== false && strpos($ownerPage, 'aria-label="Remove A vase from this board"') !== false);
+check_board_view('Owner can edit a regular board', strpos($ownerPage, 'page=edit-board&amp;id=7') !== false);
 check_board_view('Board name is escaped', strpos($ownerPage, 'Ideas &lt;clay&gt;') !== false);
 check_board_view('Board description is shown and escaped', strpos($ownerPage, 'A quiet &lt;clay&gt; place for ideas') !== false);
 check_board_view('Post links keep this board as origin', strpos($ownerPage, 'from%5Bpage%5D=board') !== false && strpos($ownerPage, 'from%5Bid%5D=7') !== false);
 
 $defaultPage = show_test_board(true, true);
 check_board_view('My saved has no privacy or delete buttons', strpos($defaultPage, 'always stays private') !== false && strpos($defaultPage, 'Delete board') === false && strpos($defaultPage, 'Make public') === false);
+check_board_view('My saved cannot be edited', strpos($defaultPage, 'page=edit-board') === false);
 
 $_SESSION = [];
 $visitorPage = show_test_board(false, false);
 check_board_view('Visitors do not see owner controls', strpos($visitorPage, 'Delete board') === false && strpos($visitorPage, 'Make public') === false && strpos($visitorPage, 'aria-label="Remove A vase from this board"') === false);
+check_board_view('Visitors cannot edit another board', strpos($visitorPage, 'page=edit-board') === false);
+
+// The edit form keeps the board id and escapes values when a field has an error.
+$board = ['BoardID' => 7];
+$values = ['name' => 'Ideas <clay>', 'description' => 'Quiet <place>'];
+$errors = ['name' => 'Please choose another name'];
+ob_start();
+require ROOT_PATH . '/views/board/edit.php';
+$editForm = ob_get_clean();
+check_board_view('Edit form keeps its id, CSRF token and escaped values', strpos($editForm, 'page=edit-board&amp;id=7') !== false && strpos($editForm, 'name="csrf_token"') !== false && strpos($editForm, 'Ideas &lt;clay&gt;') !== false && strpos($editForm, 'Quiet &lt;place&gt;') !== false);
+check_board_view('Edit form shows accessible field errors', strpos($editForm, 'Please choose another name') !== false && strpos($editForm, 'aria-invalid="true"') !== false);
 
 // Saving another member's board keeps the page and tab that opened it.
 $_SESSION = ['user_id' => 1];

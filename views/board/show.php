@@ -54,6 +54,8 @@ if ($isPublic) {
             <?php if ($isDefault): ?>
                 <p class="text-sm opacity-80">This is your own list. It always stays private: only you can see it.</p>
             <?php else: ?>
+                <?php // Edit: a normal link to the edit page (name and description). ?>
+                <a href="<?= e(url('edit-board', ['id' => $board['BoardID']])) ?>" class="btn btn-sm btn-outline gap-1 rounded-full border-base-300"><?= icon('pencil', 14) ?> Edit</a>
                 <?php // The word "public" or "private" is sent; the controller checks it again and only changes a board that is mine. ?>
                 <form method="post" action="<?= e(url('board-privacy')) ?>">
                     <?= csrf_field() ?>
