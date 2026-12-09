@@ -400,6 +400,28 @@ function parse_birthdate(string $s): ?DateTime
     return $d;
 }
 
+// Find the oldest and newest dates the sign-up picker may offer.
+function birthdate_limits(DateTime $today): array
+{
+    // Clone makes a separate date, so changing it does not change $today.
+    $youngestDate = clone $today;
+    $youngestDate->modify('-' . MIN_AGE . ' years');
+    // February 29 becomes March 1 in a non-leap year. Use February 28 instead.
+    if ($youngestDate->format('m-d') !== $today->format('m-d')) {
+        $youngestDate->modify('-1 day');
+    }
+
+    // A person is allowed until their 106th birthday, so start at the day after it.
+    $oldestDate = clone $today;
+    $oldestDate->modify('-106 years');
+    // When February 29 became March 1, this is already the first allowed date.
+    if ($oldestDate->format('m-d') === $today->format('m-d')) {
+        $oldestDate->modify('+1 day');
+    }
+
+    return [$oldestDate->format('Y-m-d'), $youngestDate->format('Y-m-d')];
+}
+
 function validate_birthdate(string $s): string
 {
     $d = parse_birthdate($s);
@@ -414,7 +436,7 @@ function validate_birthdate(string $s): string
     if ($age < MIN_AGE) {
         return 'You must be at least ' . MIN_AGE . ' years old to join.';
     }
-    if ($age > 120) {
+    if ($age > 105) {
         return 'Please check your birthdate.';
     }
     return '';

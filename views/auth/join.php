@@ -46,12 +46,20 @@ partial('auth_open', ['picture' => $authPicture]);
         <?= field_error($errors, 'email') ?>
     </label>
 
-    <label class="block">
-        <span class="mb-1 block font-bold">Birthdate</span>
-        <input type="date" class="input input-bordered w-full <?= field_class($errors, 'birthdate') ?>" name="birthdate" value="<?= e($old['birthdate']) ?>" autocomplete="bday" required<?= field_attrs($errors, 'birthdate') ?>>
-        <span class="mt-1 block text-sm opacity-80">You need to be at least <?= (int)MIN_AGE ?>. We never show it.</span>
+    <div>
+        <label for="birthdate" class="mb-1 block font-bold">Birthdate</label>
+        <?php
+        // The picker helps visitors choose a date. PHP still checks the age when the form is submitted.
+        $today = new DateTime('today');
+        // The square brackets put the two returned dates into separate variables.
+        [$earliestBirthdate, $latestBirthdate] = birthdate_limits($today);
+        ?>
+        <input type="date" id="birthdate" class="input input-bordered w-full <?= field_class($errors, 'birthdate') ?>" name="birthdate" value="<?= e($old['birthdate']) ?>" min="<?= e($earliestBirthdate) ?>" max="<?= e($latestBirthdate) ?>" autocomplete="bday" required data-birthdate data-min-age="<?= (int)MIN_AGE ?>" aria-describedby="birthdate-hint birthdate-feedback<?php if (isset($errors['birthdate'])): ?> error-birthdate<?php endif; ?>"<?php if (isset($errors['birthdate'])): ?> aria-invalid="true"<?php endif; ?>>
+        <span id="birthdate-hint" class="mt-1 block text-sm opacity-80">You need to be at least <?= (int)MIN_AGE ?>.</span>
+        <?php // JavaScript fills this message while the date changes. PHP still checks the submitted value. ?>
+        <span id="birthdate-feedback" class="block text-sm" aria-live="polite"></span>
         <?= field_error($errors, 'birthdate') ?>
-    </label>
+    </div>
 
     <div>
         <label for="new-password" class="mb-1 block font-bold">Password</label>

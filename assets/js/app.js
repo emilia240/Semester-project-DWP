@@ -172,6 +172,52 @@ so every check that matters is repeated in PHP.
         updatePasswordRules();
     });
 
+    /* ---------- Birthdate: show age guidance while the visitor chooses a date ----------
+       The picker has the allowed dates. PHP still checks the date when the form is submitted. */
+    var birthdate = $('[data-birthdate]');
+    if (birthdate) {
+        var birthdateFeedback = $('#birthdate-feedback');
+
+        function updateBirthdate() {
+            // Once the visitor changes the date, the previous server error is no longer current.
+            var oldError = $('#error-birthdate');
+            if (oldError) {
+                oldError.hidden = true;
+                birthdate.classList.remove('input-error');
+                birthdate.setAttribute('aria-describedby', 'birthdate-hint birthdate-feedback');
+            }
+
+            var message = '';
+            var invalid = false;
+            if (birthdate.validity.badInput) {
+                message = 'Please enter a valid birthdate.';
+                invalid = true;
+            } else if (birthdate.value !== '') {
+                if (birthdate.validity.rangeUnderflow) {
+                    message = 'Please enter a birthdate for someone aged 105 or younger.';
+                    invalid = true;
+                } else if (birthdate.validity.rangeOverflow) {
+                    message = 'You need to be at least ' + birthdate.getAttribute('data-min-age') + '.';
+                    invalid = true;
+                } else {
+                    message = '\u2713 Birthdate is within the allowed range.';
+                }
+            }
+
+            birthdateFeedback.textContent = message;
+            birthdateFeedback.classList.toggle('text-error', invalid);
+            birthdateFeedback.classList.toggle('text-success', message !== '' && !invalid);
+            if (invalid) {
+                birthdate.setAttribute('aria-invalid', 'true');
+            } else {
+                birthdate.removeAttribute('aria-invalid');
+            }
+        }
+
+        birthdate.addEventListener('input', updateBirthdate);
+        birthdate.addEventListener('change', updateBirthdate);
+    }
+
     /* ---------- friendly check that the two new passwords match: <form data-validate> ----------
        This only saves the visitor a round trip. PHP checks it again (signup, reset and password pages). */
     $$('[data-validate]').forEach(function (form) {
