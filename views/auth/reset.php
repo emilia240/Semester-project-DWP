@@ -3,7 +3,7 @@
 partial('auth_open', ['picture' => $authPicture]);
 ?>
 <h1 class="text-5xl font-semibold">Choose a new password</h1>
-<p class="mt-3 text-lg opacity-80">At least 8 characters, with a letter and a number.</p>
+<p class="mt-3 text-lg opacity-80">At least 8 characters, with a small letter, a capital letter, a number and a symbol (like ! ? # $ %).</p>
 
 <?php if ($error): ?>
     <div class="alert alert-error mt-6" role="alert"><span><?= e($error) ?></span></div>

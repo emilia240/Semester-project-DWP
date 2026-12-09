@@ -367,8 +367,21 @@ function validate_password(string $password, string $username, string $email): s
     if (strlen($password) > 72) {
         return 'Password can be at most 72 characters.';
     }
-    if (!preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {
-        return 'Password must contain at least one letter and one number.';
+    // Needs a small letter. preg_match gives 1 if it finds one, 0 if not; "!" means "not".
+    if (!preg_match('/[a-z]/', $password)) {
+        return 'Password needs at least one small letter (a-z).';
+    }
+    // Needs a capital letter.
+    if (!preg_match('/[A-Z]/', $password)) {
+        return 'Password needs at least one capital letter (A-Z).';
+    }
+    // Needs a number.
+    if (!preg_match('/[0-9]/', $password)) {
+        return 'Password needs at least one number (0-9).';
+    }
+    // P and S are punctuation and symbols in Unicode. Letters and spaces do not count as symbols.
+    if (!preg_match('/[\p{P}\p{S}]/u', $password)) {
+        return 'Password needs at least one symbol, for example ! ? # $ %';
     }
     if (strcasecmp($password, $username) === 0 || strcasecmp($password, $email) === 0) {
         return 'Password cannot be the same as your username or e-mail.';

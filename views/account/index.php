@@ -29,7 +29,7 @@ partial('settings_open', ['active' => 'account']);
     <?php // Change password. The form is sent to AccountController::password(); the #change-password at the end of the address brings you back to this card if something was wrong. ?>
     <div class="tbh-card p-6" id="change-password">
         <h2 class="text-2xl font-semibold">Change password</h2>
-        <p class="mt-1 opacity-80">8-72 characters, at least one letter and one number.</p>
+        <p class="mt-1 opacity-80">8-72 characters, with a small letter, a capital letter, a number and a symbol (like ! ? # $ %).</p>
 
         <?php if (isset($errors['form'])): ?>
             <div class="alert alert-error mt-4" role="alert"><span><?= e($errors['form']) ?></span></div>

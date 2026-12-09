@@ -56,7 +56,7 @@ partial('auth_open', ['picture' => $authPicture]);
     <label class="block">
         <span class="mb-1 block font-bold">Password</span>
         <span class="input input-bordered flex w-full items-center gap-2 <?= field_class($errors, 'password') ?>">
-            <input type="password" class="grow" name="password" autocomplete="new-password" placeholder="At least 8 characters, a letter and a number" required minlength="8" maxlength="72" data-pw<?= field_attrs($errors, 'password') ?>>
+            <input type="password" class="grow" name="password" autocomplete="new-password" placeholder="8+ characters: a-z, A-Z, a number, a symbol" required minlength="8" maxlength="72" data-pw<?= field_attrs($errors, 'password') ?>>
             <button type="button" class="btn btn-ghost btn-xs btn-circle" data-pw-toggle aria-label="Show password"><?= icon('eye', 18) ?></button>
         </span>
         <?= field_error($errors, 'password') ?>
