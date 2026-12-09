@@ -29,7 +29,6 @@ partial('settings_open', ['active' => 'account']);
     <?php // Change password. The form is sent to AccountController::password(); the #change-password at the end of the address brings you back to this card if something was wrong. ?>
     <div class="tbh-card p-6" id="change-password">
         <h2 class="text-2xl font-semibold">Change password</h2>
-        <p class="mt-1 opacity-80">8-72 characters, with a small letter, a capital letter, a number and a symbol (like ! ? # $ %).</p>
 
         <?php if (isset($errors['form'])): ?>
             <div class="alert alert-error mt-4" role="alert"><span><?= e($errors['form']) ?></span></div>
@@ -43,14 +42,15 @@ partial('settings_open', ['active' => 'account']);
                 <?= field_error($errors, 'current') ?>
             </label>
             <div class="grid gap-4 sm:grid-cols-2">
-                <label class="block">
-                    <span class="mb-1 block font-bold">New password</span>
+                <div>
+                    <label for="new-password" class="mb-1 block font-bold">New password</label>
                     <span class="input input-bordered flex w-full items-center gap-2 <?= field_class($errors, 'password') ?>">
-                        <input type="password" class="grow" name="password" required minlength="8" maxlength="72" autocomplete="new-password" data-pw<?= field_attrs($errors, 'password') ?>>
+                        <input type="password" id="new-password" class="grow" name="password" required minlength="8" maxlength="72" autocomplete="new-password" data-pw data-password-rules aria-describedby="password-requirements<?php if (isset($errors['password'])): ?> error-password<?php endif; ?>"<?php if (isset($errors['password'])): ?> aria-invalid="true"<?php endif; ?>>
                         <button type="button" class="btn btn-ghost btn-xs btn-circle" data-pw-toggle aria-label="Show password"><?= icon('eye', 18) ?></button>
                     </span>
+                    <?php partial('password_rules'); ?>
                     <?= field_error($errors, 'password') ?>
-                </label>
+                </div>
                 <label class="block">
                     <span class="mb-1 block font-bold">Repeat it</span>
                     <input type="password" class="input input-bordered w-full <?= field_class($errors, 'password2') ?>" name="password2" required maxlength="72" autocomplete="new-password"<?= field_attrs($errors, 'password2') ?>>

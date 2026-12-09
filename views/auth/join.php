@@ -53,14 +53,15 @@ partial('auth_open', ['picture' => $authPicture]);
         <?= field_error($errors, 'birthdate') ?>
     </label>
 
-    <label class="block">
-        <span class="mb-1 block font-bold">Password</span>
+    <div>
+        <label for="new-password" class="mb-1 block font-bold">Password</label>
         <span class="input input-bordered flex w-full items-center gap-2 <?= field_class($errors, 'password') ?>">
-            <input type="password" class="grow" name="password" autocomplete="new-password" placeholder="8+ characters: a-z, A-Z, a number, a symbol" required minlength="8" maxlength="72" data-pw<?= field_attrs($errors, 'password') ?>>
+            <input type="password" id="new-password" class="grow" name="password" autocomplete="new-password" required minlength="8" maxlength="72" data-pw data-password-rules aria-describedby="password-requirements<?php if (isset($errors['password'])): ?> error-password<?php endif; ?>"<?php if (isset($errors['password'])): ?> aria-invalid="true"<?php endif; ?>>
             <button type="button" class="btn btn-ghost btn-xs btn-circle" data-pw-toggle aria-label="Show password"><?= icon('eye', 18) ?></button>
         </span>
+        <?php partial('password_rules'); ?>
         <?= field_error($errors, 'password') ?>
-    </label>
+    </div>
 
     <label class="block">
         <span class="mb-1 block font-bold">Repeat password</span>

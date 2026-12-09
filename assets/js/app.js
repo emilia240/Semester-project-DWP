@@ -135,6 +135,43 @@ so every check that matters is repeated in PHP.
         });
     });
 
+    /* ---------- New-password checklist: the list stays readable without JavaScript ----------
+       These checks only guide the visitor. PHP checks the password again when it is submitted. */
+    $$('[data-password-rules]').forEach(function (input) {
+        var checklist = $('[data-password-checklist]', input.form);
+        if (!checklist || !window.TextEncoder) { return; }
+        var encoder = new TextEncoder();
+
+        // A check mark shows a completed rule. Screen readers also get the status in words.
+        function showRule(name, passed) {
+            var item = $('[data-password-rule="' + name + '"]', checklist);
+            var mark = $('[data-password-mark]', item);
+            var status = $('[data-password-status]', item);
+            mark.hidden = !passed;
+            mark.textContent = '\u2713 ';
+            status.hidden = false;
+            status.textContent = passed ? ' (met)' : ' (not met)';
+            item.classList.toggle('text-success', passed);
+        }
+
+        function updatePasswordRules() {
+            var password = input.value;
+            // PHP counts bytes for bcrypt, so warn if the password would be too long.
+            var bytes = encoder.encode(password).length;
+            var tooLong = $('[data-password-too-long]', checklist);
+            tooLong.hidden = (bytes <= 72);
+            showRule('length', password.length >= 8);
+            showRule('lower', /[a-z]/.test(password));
+            showRule('upper', /[A-Z]/.test(password));
+            showRule('number', /[0-9]/.test(password));
+            // Unicode P and S are punctuation and symbols, the same groups PHP checks.
+            showRule('symbol', /[\p{P}\p{S}]/u.test(password));
+        }
+
+        input.addEventListener('input', updatePasswordRules);
+        updatePasswordRules();
+    });
+
     /* ---------- friendly check that the two new passwords match: <form data-validate> ----------
        This only saves the visitor a round trip. PHP checks it again (signup, reset and password pages). */
     $$('[data-validate]').forEach(function (form) {
