@@ -35,7 +35,7 @@ if ($isPost) {
             <?php if ($isPost): ?>
                 <p class="wrap-anywhere mt-1"><a href="<?= e(url('post', ['id' => $report['PostID']])) ?>" class="link link-primary"><?= e($report['PostTitle']) ?></a></p>
             <?php elseif ($isComment): ?>
-                <blockquote class="wrap-anywhere mt-2 rounded-box border border-base-300 bg-base-200 p-4"><?= format_text($report['CommentText']) ?></blockquote>
+                <blockquote class="wrap-anywhere mt-2 rounded-box border border-base-300 bg-base-200 p-4"><?= format_text($report['CommentText'], false) ?></blockquote>
                 <p class="wrap-anywhere mt-2 text-sm opacity-80">On the post <a href="<?= e(url('post', ['id' => $report['CommentPostID']])) ?>#comment-<?= (int)$report['CommentID'] ?>" class="link link-primary">“<?= e($report['CommentPostTitle']) ?>”</a></p>
             <?php else: ?>
                 <p class="mt-1"><a href="<?= e(url('profile', ['id' => $report['ReportedUserID']])) ?>" class="link link-primary">@<?= e($report['MakerName']) ?></a></p>

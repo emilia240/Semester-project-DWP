@@ -25,3 +25,24 @@ check_rich_text('Admin text keeps words and line breaks without marks', $plain =
 
 $safe = editor_formatted_text('**<script>alert(1)</script>**');
 check_rich_text('Editor escapes user HTML', $safe === '<strong>&lt;script&gt;alert(1)&lt;/script&gt;</strong>');
+
+// A link shows only the website name, the full address stays in the href.
+$short = format_text('See https://www.etsy.com/shop/abc?x=1&y=2 now');
+check_rich_text('A link shows only the website name, without www.', strpos($short, '>etsy.com</a>') !== false);
+check_rich_text('The full address stays inside the link', strpos($short, 'href="https://www.etsy.com/shop/abc?x=1&amp;y=2"') !== false);
+
+// With false the whole address is the link text (editor and admin report).
+$full = format_text('See https://www.etsy.com/shop/abc now', false);
+check_rich_text('With false the link text is the whole address', strpos($full, '>https://www.etsy.com/shop/abc</a>') !== false);
+
+// The editor must read the whole address back, or saving would turn the link into only a website name.
+$editorLink = editor_formatted_text('See https://www.etsy.com/shop/abc now');
+check_rich_text('The editor keeps the whole address as link text', strpos($editorLink, '>https://www.etsy.com/shop/abc</a>') !== false);
+
+// Notifications and admin messages need the whole address, including its path and query.
+$plainLink = plain_formatted_text('See https://www.etsy.com/shop/abc?x=1&y=2 now');
+check_rich_text('Plain text keeps the whole address', $plainLink === 'See https://www.etsy.com/shop/abc?x=1&y=2 now');
+
+// A script address is not a link at all, and a tag inside a link is still harmless.
+$bad = format_text('javascript:alert(1) <script>x</script> https://a.com/<b>');
+check_rich_text('No script tag comes out', strpos($bad, '<script>') === false);

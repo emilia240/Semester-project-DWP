@@ -155,8 +155,10 @@ format_text() = the text of a post, made safe and a little nicer.
 Step 1 is ALWAYS e(): every < and > from the visitor becomes harmless text, so nobody can post a script.
 Only after that do we turn **bold**, *italic*, links and #tags into HTML, using only tags we write ourselves.
 Links only match http:// and https:// (never javascript:), open in a new tab, and show the "do you trust this link?" warning first.
+A link shows only the website name (etsy.com) as its text. The full address stays inside the link itself.
+$shortLinks = false shows the whole address instead (used where the full address must be seen: the editor and the admin report).
 */
-function format_text(string $text): string
+function format_text(string $text, bool $shortLinks = true): string
 {
     $safe = e($text);
     $safe = preg_replace('~\*\*\*(.+?)\*\*\*~s', '<strong><em>$1</em></strong>', $safe);   // ***both*** first, so the tags nest correctly
@@ -168,7 +170,21 @@ function format_text(string $text): string
     foreach ($parts as $index => $part) {
         if ($index % 2 === 1) {
             if ($part[0] !== '<') {
-                $parts[$index] = '<a href="' . $part . '" data-ext rel="nofollow noopener noreferrer" target="_blank" class="link link-primary">' . $part . '</a>';
+                // The words shown for the link. We start with the whole address.
+                $linkText = $part;
+                if ($shortLinks) {
+                    // parse_url() cuts an address into pieces. PHP_URL_HOST asks for the website name only, like www.etsy.com.
+                    $host = parse_url($part, PHP_URL_HOST);
+                    // is_string() is true when we really got some words back (not "false" or "null").
+                    if (is_string($host) && $host !== '') {
+                        $linkText = $host;
+                        // If the name starts with www. take those 4 letters away, so it reads etsy.com.
+                        if (strpos($host, 'www.') === 0) {
+                            $linkText = substr($host, 4);
+                        }
+                    }
+                }
+                $parts[$index] = '<a href="' . $part . '" data-ext rel="nofollow noopener noreferrer" target="_blank" class="link link-primary">' . $linkText . '</a>';
             }
             continue;
         }
@@ -180,7 +196,8 @@ function format_text(string $text): string
 // Plain words for short admin lists and e-mails, without showing the saved formatting marks.
 function plain_formatted_text(string $text): string
 {
-    $html = format_text($text);
+    // Keep the full address in notifications and admin messages.
+    $html = format_text($text, false);
     $html = str_replace('<br />', '', $html);
     $plain = strip_tags($html);
     return html_entity_decode($plain, ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -189,7 +206,8 @@ function plain_formatted_text(string $text): string
 // In the visual editor, the <br> already makes a new line. Do not add a second one after it.
 function editor_formatted_text(string $text): string
 {
-    $html = format_text($text);
+    // false = keep the whole address as the link text: the editor reads this text back when the member saves.
+    $html = format_text($text, false);
     return str_replace(["<br />\r\n", "<br />\n", "<br />\r"], '<br>', $html);
 }
 
