@@ -31,13 +31,15 @@ foreach ($isEdit ? $edit['images'] : [] as $image) {
 
     <form method="post" enctype="multipart/form-data" class="mt-8 space-y-7" id="post-form" data-post-form data-form-key="<?= e($isEdit ? 'edit-' . (int)$edit['PostID'] : 'create') ?>" data-leave-to="<?= e($isEdit ? url_with_post_origin('post', ['id' => $edit['PostID']]) : url('home')) ?>" data-max-bytes="<?= ImageUploader::fileLimitBytes() ?>" data-max-steps="<?= PostController::MAX_STEP_PHOTOS ?>" novalidate>
         <?= csrf_field() ?>
+        <?php // The browser reports when it is preparing selected pictures. ?>
+        <p class="text-sm" data-shrink-status role="status" aria-live="polite"></p>
         <?php // A new post also gets a one-time ticket: it works once, so a copied request cannot be sent again. ?>
         <?php if (!$isEdit): ?><?= form_token_field('create-post') ?><?php endif; ?>
 
         <?php // The finished artwork is the cover photo. ?>
         <div>
             <label class="group relative flex min-h-64 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-box border-2 border-dashed border-base-300 bg-base-300/50 p-6 text-center transition hover:border-primary" id="dropzone">
-                <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="sr-only" data-photo<?= field_attrs($errors, 'photo') ?>>
+                <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="sr-only" data-photo data-shrink<?= field_attrs($errors, 'photo') ?>>
                 <img src="<?= $cover ? e(ImageUploader::url($cover['FileName'], true)) : '' ?>" alt="Preview of your photo" class="absolute inset-0 h-full w-full object-cover <?= $cover ? '' : 'hidden' ?>" data-photo-preview>
                 <span class="relative z-10 <?= $cover ? 'hidden' : '' ?>" data-photo-empty>
                     <span class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-base-100"><?= icon('upload', 26) ?></span>
@@ -66,7 +68,7 @@ foreach ($isEdit ? $edit['images'] : [] as $image) {
             <?php endif; ?>
             <label class="btn btn-outline w-full rounded-box border-base-300 bg-base-100 font-bold normal-case">
                 <?= icon('plus', 18) ?> Add step photos (optional, up to <?= PostController::MAX_STEP_PHOTOS ?>)
-                <input type="file" name="steps[]" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" data-steps<?= field_attrs($errors, 'steps') ?>>
+                <input type="file" name="steps[]" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" data-steps data-shrink<?= field_attrs($errors, 'steps') ?>>
             </label>
             <?= field_error($errors, 'steps') ?>
             <div class="mt-3 hidden flex-wrap gap-2" data-steps-list></div>
@@ -144,6 +146,8 @@ foreach ($isEdit ? $edit['images'] : [] as $image) {
             </div>
         <?php endif; ?>
 
+        <?php // Repeat the status near the buttons for visitors who have scrolled down. ?>
+        <p class="text-sm" data-shrink-status aria-hidden="true"></p>
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
             <button type="button" class="btn btn-lg rounded-full sm:min-w-40" data-preview><?= icon('eye', 18) ?> Preview</button>
             <?php // The server checks the checkbox even when JavaScript is unavailable. ?>

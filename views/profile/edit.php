@@ -13,8 +13,10 @@ partial('settings_open', ['active' => 'profile']);
     <?php endif; ?>
 
     <?php // enctype="multipart/form-data" is needed so that the form can send a FILE (the profile photo). ?>
-    <form method="post" action="<?= e(url('edit-profile')) ?>" enctype="multipart/form-data" class="tbh-card space-y-5 p-6">
+    <form method="post" action="<?= e(url('edit-profile')) ?>" enctype="multipart/form-data" class="tbh-card space-y-5 p-6" data-max-bytes="<?= ImageUploader::fileLimitBytes() ?>">
         <?= csrf_field() ?>
+        <?php // The browser reports when it is preparing the chosen picture. ?>
+        <p class="text-sm" data-shrink-status role="status" aria-live="polite"></p>
         <h2 class="text-2xl font-semibold">Your profile</h2>
 
         <?php // The profile photo: what it looks like now, a file field for a new one, and a box to remove it. ?>
@@ -30,7 +32,7 @@ partial('settings_open', ['active' => 'profile']);
             <div class="flex flex-wrap items-center gap-4">
                 <?= avatar($user, 64) ?>
                 <div class="min-w-0 flex-1 space-y-2">
-                    <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" class="file-input file-input-bordered w-full max-w-sm <?= e($photoClass) ?>" aria-label="Choose a new photo"<?= field_attrs($errors, 'avatar') ?>>
+                    <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" class="file-input file-input-bordered w-full max-w-sm <?= e($photoClass) ?>" aria-label="Choose a new photo" data-shrink<?= field_attrs($errors, 'avatar') ?>>
                     <?php if (!empty($user['AvatarFile'])): ?>
                         <label class="flex cursor-pointer items-center gap-2">
                             <input type="checkbox" class="checkbox checkbox-sm" name="remove_avatar" value="1">
@@ -150,6 +152,8 @@ partial('settings_open', ['active' => 'profile']);
             <button type="button" class="btn btn-ghost btn-sm mt-2 rounded-full" data-link-add hidden><?= icon('plus', 16) ?> Add another link</button>
         </fieldset>
 
+        <?php // Repeat the status near Save for visitors who have scrolled down. ?>
+        <p class="text-sm" data-shrink-status aria-hidden="true"></p>
         <div class="flex gap-3">
             <button type="submit" class="btn btn-primary rounded-full">Save profile</button>
             <a class="btn btn-ghost rounded-full" href="<?= e(url('profile')) ?>">View my profile</a>

@@ -1196,4 +1196,214 @@ so every check that matters is repeated in PHP.
     }
 
 
+    /* ---------- Prepare large pictures before upload ----------
+       The browser makes a smaller JPEG for the cover, step photos or avatar.
+       PHP still checks the uploaded files. Without JavaScript, the usual upload works as before. */
+    var SHRINK_TO_SIDE = 2000;
+
+    // Prepare one picture. The callback receives the file and whether preparation failed.
+    function shrinkOne(file, maxBytes, done) {
+        // Other file types stay untouched, so PHP can refuse them as before.
+        var allowed = ['image/jpeg', 'image/png', 'image/webp'];
+        if (allowed.indexOf(file.type) === -1) {
+            done(file, false);
+            return;
+        }
+        var picture = new Image();
+        var address;
+        try {
+            address = URL.createObjectURL(file);
+        } catch (error) {
+            console.warn('Could not open the selected picture.', error);
+            done(file, true);
+            return;
+        }
+
+        picture.onerror = function () {
+            URL.revokeObjectURL(address);
+            done(file, true);
+        };
+        picture.onload = function () {
+            URL.revokeObjectURL(address);
+            var width = picture.naturalWidth;
+            var height = picture.naturalHeight;
+            var longest = Math.max(width, height);
+            if (longest <= SHRINK_TO_SIDE && file.size <= maxBytes) {
+                done(file, false);
+                return;
+            }
+
+            // Both sides use the same scale, so the picture keeps its shape.
+            var scale = Math.min(1, SHRINK_TO_SIDE / longest);
+            var newWidth = Math.max(1, Math.round(width * scale));
+            var newHeight = Math.max(1, Math.round(height * scale));
+            var quality = 0.9;
+            var canvas = document.createElement('canvas');
+
+            function makeCopy() {
+                try {
+                    canvas.width = newWidth;
+                    canvas.height = newHeight;
+                    var pen = canvas.getContext('2d');
+                    if (!pen || !canvas.toBlob) {
+                        done(file, true);
+                        return;
+                    }
+                    // A white background keeps transparent parts from turning black in JPEG.
+                    pen.fillStyle = '#ffffff';
+                    pen.fillRect(0, 0, newWidth, newHeight);
+                    pen.drawImage(picture, 0, 0, newWidth, newHeight);
+                    canvas.toBlob(function (blob) {
+                        if (!blob) {
+                            done(file, true);
+                            return;
+                        }
+                        if (blob.size <= maxBytes) {
+                            var newName = file.name.replace(/\.[^.]*$/, '') + '.jpg';
+                            var smaller;
+                            try {
+                                smaller = new File([blob], newName, { type: 'image/jpeg', lastModified: file.lastModified });
+                            } catch (error) {
+                                console.warn('Could not create the smaller picture.', error);
+                                done(file, true);
+                                return;
+                            }
+                            done(smaller, false);
+                            return;
+                        }
+
+                        // Try a little more compression, then a smaller picture if it is still too large.
+                        if (quality > 0.6) {
+                            quality = Math.round((quality - 0.1) * 10) / 10;
+                        } else {
+                            newWidth = Math.round(newWidth * 0.8);
+                            newHeight = Math.round(newHeight * 0.8);
+                            if (Math.min(newWidth, newHeight) < 200) {
+                                done(file, true);
+                                return;
+                            }
+                            quality = 0.9;
+                        }
+                        makeCopy();
+                    }, 'image/jpeg', quality);
+                } catch (error) {
+                    console.warn('Could not prepare the selected picture.', error);
+                    done(file, true);
+                }
+            }
+            makeCopy();
+        };
+        picture.src = address;
+    }
+
+    // Each form waits for its selected pictures before it sends the form.
+    $$('form').forEach(function (form) {
+        var inputs = $$('input[type="file"][data-shrink]', form);
+        if (inputs.length === 0) { return; }
+        var statuses = $$('[data-shrink-status]', form);
+        var maxBytes = parseInt(form.getAttribute('data-max-bytes'), 10);
+        var pending = 0;
+        var queued = false;
+        var submitter = null;
+        var failed = false;
+        var latest = new WeakMap();
+
+        // Show the same message beside the pictures and the form buttons.
+        function showShrinkStatus(message) {
+            statuses.forEach(function (status) { status.textContent = message; });
+        }
+
+        // The original files remain available if this browser cannot replace a file selection.
+        if (statuses.length === 0 || !maxBytes || typeof DataTransfer !== 'function') {
+            showShrinkStatus('Your browser cannot prepare pictures. The usual upload limits still apply.');
+            return;
+        }
+
+        // Update the message, then send a waiting form only after every picture is ready.
+        function finished() {
+            pending = pending - 1;
+            if (pending > 0) { return; }
+            if (failed) {
+                showShrinkStatus('Could not prepare a picture. Please try another picture or try saving again.');
+                queued = false;
+                return;
+            }
+            showShrinkStatus('');
+            if (queued) {
+                queued = false;
+                if (submitter) {
+                    form.requestSubmit(submitter);
+                } else {
+                    form.requestSubmit();
+                }
+            }
+        }
+
+        // Capture runs before the existing photo preview and step-photo listeners.
+        form.addEventListener('change', function (event) {
+            var input = event.target;
+            if (!input.matches || !input.matches('input[type="file"][data-shrink]')) { return; }
+            if (input.getAttribute('data-shrunk') === 'yes') {
+                input.removeAttribute('data-shrunk');
+                return;
+            }
+
+            // Ignore an older result if the visitor chooses or clears a file while it is being prepared.
+            var job = {};
+            latest.set(input, job);
+            if (!input.files || input.files.length === 0) { return; }
+            event.stopImmediatePropagation();
+            if (pending === 0) { failed = false; }
+            pending = pending + 1;
+            showShrinkStatus('Preparing pictures...');
+            var chosen = Array.prototype.slice.call(input.files);
+            var ready = [];
+            var position = 0;
+            var jobFailed = false;
+
+            // Prepare step photos one at a time to avoid opening them all at once.
+            function nextPicture() {
+                if (position < chosen.length) {
+                    shrinkOne(chosen[position], maxBytes, function (file, didFail) {
+                        if (latest.get(input) !== job) {
+                            finished();
+                            return;
+                        }
+                        ready.push(file);
+                        if (didFail) { jobFailed = true; }
+                        position = position + 1;
+                        nextPicture();
+                    });
+                    return;
+                }
+
+                if (latest.get(input) === job) {
+                    try {
+                        var box = new DataTransfer();
+                        ready.forEach(function (file) { box.items.add(file); });
+                        input.files = box.files;
+                    } catch (error) {
+                        console.warn('Could not replace the selected pictures.', error);
+                        jobFailed = true;
+                    }
+                    if (jobFailed) { failed = true; }
+                    input.setAttribute('data-shrunk', 'yes');
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                finished();
+            }
+            nextPicture();
+        }, true);
+
+        // Keep the clicked button, so Save draft and Publish still do their own jobs.
+        form.addEventListener('submit', function (event) {
+            if (pending === 0) { return; }
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            queued = true;
+            submitter = event.submitter;
+            showShrinkStatus('Preparing pictures. Your form will be sent when they are ready.');
+        }, true);
+    });
+
 })();
