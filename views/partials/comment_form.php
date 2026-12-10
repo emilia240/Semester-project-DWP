@@ -3,7 +3,7 @@
 The box to write a comment, a reply (when $parent is more than 0) or to change a comment you wrote (when $edit is more than 0).
 Members only.
 Needs: $postId, $parent, $text to refill, and $focus for the reply and edit boxes. Optional: $edit = the CommentID being changed.
-Without JavaScript it is a normal form. app.js provides the bold and italic helpers.
+Without JavaScript it is a normal form. app.js provides the bold, italic and emoji helpers.
 */
 $parent = (int)($parent ?? 0);
 $edit   = (int)($edit ?? 0);
@@ -28,7 +28,10 @@ if ($edit > 0) {
         <div class="mb-2 flex items-center gap-1" role="toolbar" aria-label="Text styling">
             <button type="button" class="btn btn-ghost btn-sm btn-square font-bold" data-wrap="**" data-target="<?= $boxId ?>" aria-label="Bold" aria-pressed="false">B</button>
             <button type="button" class="btn btn-ghost btn-sm btn-square italic" data-wrap="*" data-target="<?= $boxId ?>" aria-label="Italic" aria-pressed="false">I</button>
+            <?php // The emoji button is hidden until app.js shows it, because the picker needs JavaScript. ?>
+            <button type="button" class="btn btn-ghost btn-sm btn-square" data-emoji-toggle aria-label="Add an emoji" aria-expanded="false" aria-controls="<?= $boxId ?>-emojis" hidden>😊</button>
         </div>
+        <?php partial('emoji_picker', ['panelId' => $boxId . '-emojis']); ?>
         <label for="<?= $boxId ?>" id="<?= $boxId ?>-label" class="sr-only"><?= $edit > 0 ? 'Change your comment' : ($parent > 0 ? 'Your reply' : 'Your comment') ?></label>
         <textarea class="textarea w-full" rows="3" name="body" id="<?= $boxId ?>" required maxlength="<?= CommentController::MAX_LENGTH ?>"<?= !empty($focus) ? ' autofocus' : '' ?>
             placeholder="<?= $parent > 0 ? 'Write a reply…' : 'Ask about the technique, or tell them what’s working.' ?>"><?= e($text ?? '') ?></textarea>

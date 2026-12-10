@@ -818,6 +818,48 @@ so every check that matters is repeated in PHP.
             });
         });
 
+        /* The emoji button opens the box with emojis.
+           Each emoji button has data-insert, so the loop above already puts it into the editor.
+           Here we only open and close the box. */
+        var emojiToggle = $('[data-emoji-toggle]', box);
+        var emojiPanel = $('[data-emoji-panel]', box);
+        if (emojiToggle && emojiPanel) {
+            emojiToggle.hidden = false;   // the button was hidden in the HTML, because without JavaScript it would do nothing
+
+            function closeEmojiPanel() {
+                emojiPanel.hidden = true;
+                emojiToggle.setAttribute('aria-expanded', 'false');
+            }
+
+            // Open the box if it is closed, close it if it is open.
+            emojiToggle.addEventListener('click', function () {
+                if (emojiPanel.hidden) {
+                    emojiPanel.hidden = false;
+                    emojiToggle.setAttribute('aria-expanded', 'true');
+                } else {
+                    closeEmojiPanel();
+                }
+            });
+
+            // After choosing an emoji, close the box. The first click listener inserts the emoji.
+            $$('[data-insert]', emojiPanel).forEach(function (emojiButton) {
+                emojiButton.addEventListener('click', closeEmojiPanel);
+            });
+
+            // Escape works from the button as well as inside the box, and returns focus to the button.
+            box.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && !emojiPanel.hidden) {
+                    closeEmojiPanel();
+                    emojiToggle.focus();
+                }
+            });
+
+            // A click anywhere outside this comment box closes it too.
+            document.addEventListener('click', function (event) {
+                if (!box.contains(event.target)) { closeEmojiPanel(); }
+            });
+        }
+
         editor.addEventListener('input', function () { changed = true; syncEditor(); });
         editor.addEventListener('paste', function (event) {
             // Pasted text must not bring HTML or styles from another website into the editor.
