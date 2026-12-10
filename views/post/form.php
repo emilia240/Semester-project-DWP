@@ -86,7 +86,6 @@ foreach ($isEdit ? $edit['images'] : [] as $image) {
                 <div class="flex items-center gap-1 border-b border-base-300 p-2" role="toolbar" aria-label="Text styling">
                     <button type="button" class="btn btn-ghost btn-sm btn-square font-bold" data-wrap="**" data-target="description" aria-label="Bold" aria-pressed="false">B</button>
                     <button type="button" class="btn btn-ghost btn-sm btn-square italic" data-wrap="*" data-target="description" aria-label="Italic" aria-pressed="false">I</button>
-                    <button type="button" class="btn btn-ghost btn-sm btn-square" data-insert="https://" data-target="description" aria-label="Add a link"><?= icon('link', 16) ?></button>
                 </div>
                 <textarea class="textarea w-full resize-y border-0 bg-transparent focus:outline-none <?= field_class($errors, 'description') ?>" rows="6" name="description" id="description" maxlength="5000" placeholder="How did it come together? Which yarn, clay or paint? Credit the pattern if you used one. Links are welcome." data-f="description"<?= field_attrs($errors, 'description') ?>><?= e($old['description']) ?></textarea>
                 <?php // JavaScript shows this editor and keeps the original text box ready to submit. ?>
